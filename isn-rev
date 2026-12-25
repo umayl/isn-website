@@ -3,4 +3,4 @@
 #   cargo install --locked --git https://github.com/umayl/isn --rev <rev> isn
 # and checks the links into README.md and ROADMAP.md against those files at
 # the same revision. Change it in its own commit, and rebuild before pushing.
-14493bea455860cfd59d9dc97ec9c747ed59ee9d
+0a978eb64746aaaa271618dbf2c28500ee6fdcae
