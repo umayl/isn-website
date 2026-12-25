@@ -1,0 +1,108 @@
+/* Motion for isn-lang.org. Contract and reasons: motion-spec.md.
+   Hooks: data-motion="axis|scope|instant|numeral|figure|section" and the
+   view-transition-names on the persistent header, the wordmark and the one
+   shared axis figure per page. Only transform and opacity move. Times and
+   curves come from the tokens below; under reduced motion --motion-travel
+   is 0, so every movement becomes a short crossfade. Nothing is hidden
+   unless motion.js has armed it (data-motion-state), so the page is
+   complete without script. */
+
+:root {
+  --motion-fade: var(--motion-value-morph-duration, 180ms);
+  --motion-morph: var(--motion-menu-unfold-duration, 320ms);
+  --motion-reveal: var(--motion-menu-unfold-duration, 320ms);
+  --motion-draw: var(--motion-hit-pulse-duration, 400ms);
+  --motion-stagger: calc(var(--motion-fade) / 3);
+  --motion-ease: var(--motion-value-morph-curve, cubic-bezier(.33, 1, .68, 1));
+  --motion-ease-draw: var(--motion-hit-pulse-curve, cubic-bezier(.16, 1, .3, 1));
+  --motion-reduced: var(--motion-reduced-duration, 160ms);
+  --motion-travel: 1;
+  --motion-header: 52px;
+}
+@media (max-width: 47.99rem) {
+  :root { --motion-header: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fade: var(--motion-reduced);
+    --motion-morph: var(--motion-reduced);
+    --motion-reveal: var(--motion-reduced);
+    --motion-draw: var(--motion-reduced);
+    --motion-stagger: 0ms;
+    --motion-ease: linear;
+    --motion-ease-draw: linear;
+    --motion-travel: 0;
+  }
+}
+
+/* Scrolling: native and smooth for anchors, "next chapter" links and
+   scrubber jumps; every target clears the sticky header. */
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--motion-header) + .75rem); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* Between pages. Named elements morph from their old box to their new one;
+   the rest of the page crossfades briefly. The overlay never takes input. */
+@view-transition { navigation: auto; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--motion-morph); animation-timing-function: var(--motion-ease); }
+::view-transition-group(root) { animation-duration: var(--motion-fade); }
+::view-transition-old(root) { animation: var(--motion-fade) var(--motion-ease) both motion-out; }
+::view-transition-new(root) { animation: var(--motion-fade) var(--motion-ease) both motion-in; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation: none; }
+  ::view-transition-old(*) { animation: var(--motion-reduced) linear both motion-out; }
+  ::view-transition-new(*) { animation: var(--motion-reduced) linear both motion-in; }
+}
+@keyframes motion-out { to { opacity: 0; } }
+@keyframes motion-in { from { opacity: 0; } }
+
+/* The persistent header's bar (its ::before) fades in once the page has
+   scrolled; motion.js tags the header and sets data-scrolled. */
+[data-motion-state="header"]::before { transition: opacity var(--motion-fade) var(--motion-ease); }
+[data-scrolled] [data-motion-state="header"]::before { opacity: 1; }
+
+/* Sections below the fold at load come in once, as they enter view. An
+   armed section keeps its box, so nothing shifts. Fill is backwards only:
+   once in, no transform remains to trap fixed or sticky descendants. */
+[data-motion~="section"][data-motion-state="armed"] {
+  opacity: 0;
+  transform: translateY(calc(var(--motion-travel) * .75rem));
+}
+[data-motion~="section"][data-motion-state="in"] {
+  animation: var(--motion-reveal) var(--motion-ease) backwards motion-rise;
+}
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(calc(var(--motion-travel) * .75rem)); }
+}
+
+/* In a figure, the axis draws from its start, then each scope in the order
+   written (--motion-i, set by motion.js). */
+[data-motion~="axis"], [data-motion~="scope"] { transform-origin: 0 50%; }
+:dir(rtl):is([data-motion~="axis"], [data-motion~="scope"]) { transform-origin: 100% 50%; }
+[data-motion~="axis"][data-motion-orient="block"] { transform-origin: 50% 100%; }
+[data-motion-state="armed"] [data-motion~="axis"] { opacity: 0; transform: scaleX(calc(1 - var(--motion-travel))); }
+[data-motion-state="armed"] [data-motion~="axis"][data-motion-orient="block"] { transform: scaleY(calc(1 - var(--motion-travel))); }
+[data-motion-state="armed"] [data-motion~="scope"] { opacity: var(--motion-travel); transform: scaleX(calc(1 - var(--motion-travel))); }
+[data-motion-state="in"] [data-motion~="axis"] { animation: var(--motion-draw) var(--motion-ease-draw) backwards motion-draw-x; }
+[data-motion-state="in"] [data-motion~="axis"][data-motion-orient="block"] { animation-name: motion-draw-y; }
+[data-motion-state="in"] [data-motion~="scope"] {
+  animation: var(--motion-draw) var(--motion-ease-draw) backwards motion-draw-x;
+  animation-delay: calc(var(--motion-stagger) * (2 + var(--motion-i, 0)));
+}
+@keyframes motion-draw-x { from { opacity: 0; transform: scaleX(calc(1 - var(--motion-travel))); } }
+@keyframes motion-draw-y { from { opacity: 0; transform: scaleY(calc(1 - var(--motion-travel))); } }
+
+/* A numeral swaps its text at once; motion.js settles it from the side the
+   value moved. Transform needs a box, so an inline numeral becomes
+   inline-block unless the layout says otherwise. */
+:where([data-motion~="numeral"]) { display: inline-block; }
+
+/* Keyboard focus, print and "instant" always show the finished state. */
+[data-motion-state="armed"]:focus-within,
+[data-motion-state="armed"]:focus-within :is([data-motion~="axis"], [data-motion~="scope"]) { opacity: 1; transform: none; }
+[data-motion~="instant"], [data-motion~="instant"] [data-motion] { animation: none !important; }
+@media print {
+  [data-motion-state], [data-motion-state] [data-motion] { opacity: 1 !important; transform: none !important; animation: none !important; }
+}
