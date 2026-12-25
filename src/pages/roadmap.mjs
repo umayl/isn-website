@@ -12,7 +12,7 @@ const tier = (id) => `<span class="tier tier-${id}">${esc(TIERS[id].label)}</spa
 
 function chapter(id, inner) {
   const ch = chapters.find((c) => c.id === id);
-  return `<section class="chapter section" id="${ch.id}-chapter" aria-labelledby="${ch.id}">
+  return `<section class="chapter section" data-motion="section" id="${ch.id}-chapter" aria-labelledby="${ch.id}">
 <div class="rule" aria-hidden="true"><span class="numeral">${esc(ch.number)}</span><i class="ticks"></i></div>
 <p class="kicker">${esc(ch.kicker)}</p>
 <h2 id="${ch.id}">${rich(ch.title)}</h2>
@@ -195,7 +195,7 @@ ${chapter('limits', limitItems())}
 ${chapter('principles', principleItems())}
 ${chapter('support', supportItems())}
 
-<section class="coda" aria-labelledby="coda">
+<section class="coda" data-motion="section" aria-labelledby="coda">
 <h2 id="coda">${rich(coda.title)}</h2>
 <p>${rich(coda.text)} ${link(roadmapAt('roadmap'), 'The roadmap on GitHub')}.</p>
 <p class="support-line"><a href="#${esc(support.footerLine.anchor)}">${rich(support.footerLine.text)}</a></p>

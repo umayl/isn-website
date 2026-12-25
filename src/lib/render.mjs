@@ -77,14 +77,14 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
   const f = a.frames[frameIndex];
   const active = new Set(f.keys.map((k) => k.entry));
   const marks = instants(a, ex);
-  const scopes = a.entries.map((e) => `<li class="row${active.has(e.index) ? ' is-active' : ''}" data-entry="${e.index}"><span class="row-label"><span class="line-no">${e.line}</span> ${inline(hl, e.scopeText)}</span><span class="track">${e.runs.map((r) => span(r, 'bar')).join('')}</span></li>`).join('\n');
-  const keys = a.rows.map((row) => `<li class="row"${row.name ? ` data-key="${esc(row.name)}"` : ''}><span class="row-label">${esc(row.name ?? 'value')}</span><span class="track">${row.segs.filter((s) => s.kind !== 'absent').map((s) => {
+  const scopes = a.entries.map((e) => `<li class="row${active.has(e.index) ? ' is-active' : ''}" data-motion="scope" data-entry="${e.index}"><span class="row-label"><span class="line-no">${e.line}</span> ${inline(hl, e.scopeText)}</span><span class="track">${e.runs.map((r) => span(r, 'bar')).join('')}</span></li>`).join('\n');
+  const keys = a.rows.map((row) => `<li class="row" data-motion="scope"${row.name ? ` data-key="${esc(row.name)}"` : ''}><span class="row-label">${esc(row.name ?? 'value')}</span><span class="track">${row.segs.filter((s) => s.kind !== 'absent').map((s) => {
     const attrs = `${s.entry >= 0 ? ` data-entry="${s.entry}"` : ''} data-kind="${s.kind}" title="${esc(segText(s))}"`;
     return span(s, 'seg', attrs, s.kind === 'gap' ? '' : `<span>${esc(s.text)}</span>`);
   }).join('')}</span></li>`).join('\n');
   const ticks = a.axis.ticks.map((t) => `<i class="tick${t.label ? ' major' : ''}" style="left:${pct(t.x)}"></i>`).join('');
   const ends = a.axis.endpoints.map((e) => `<i class="endpoint" style="left:${pct(e.x)}"></i>`).join('');
-  const pins = marks.map((m) => `<i class="instant" style="left:${pct(m.x)}"></i>`).join('');
+  const pins = marks.map((m) => `<i class="instant" data-motion="instant" style="left:${pct(m.x)}"></i>`).join('');
   const labels = a.axis.ticks.filter((t) => t.label).map((t) => `<span style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
   return `<div class="timeline">
 <div class="chart" role="img" aria-label="${esc(describe(a, ex))}">
@@ -106,8 +106,8 @@ export function readoutRows(f) {
 }
 
 export function readout(ex, f, rowsMax = 1, tLen = 1) {
-  const rows = readoutRows(f).map((r) => `<div${r.k ? ` data-key="${esc(r.k)}"` : ''}><dt>${esc(r.k ?? (f.kind === 'gap' ? 'reading' : 'value'))}</dt><dd><code class="nt">${esc(r.v)}</code> <small>${esc(r.l)}</small></dd></div>`).join('');
-  return `<p class="readout-at"><code class="nt">${esc(ex.shown)}</code> at</p><p class="coordinate nt" style="--t-len:${tLen}"><span data-t>${esc(f.label)}</span><span class="unit">ₜ</span></p><dl style="--rows:${rowsMax}">${rows}</dl>`;
+  const rows = readoutRows(f).map((r) => `<div${r.k ? ` data-key="${esc(r.k)}"` : ''}><dt>${esc(r.k ?? (f.kind === 'gap' ? 'reading' : 'value'))}</dt><dd><code class="nt" data-motion="numeral">${esc(r.v)}</code> <small>${esc(r.l)}</small></dd></div>`).join('');
+  return `<p class="readout-at"><code class="nt">${esc(ex.shown)}</code> at</p><p class="coordinate nt" style="--t-len:${tLen}"><span data-t data-motion="numeral">${esc(f.label)}</span><span class="unit">ₜ</span></p><dl style="--rows:${rowsMax}">${rows}</dl>`;
 }
 
 export function valueText(f) {
@@ -169,7 +169,7 @@ ${jumps}
 </div>`;
   return {
     start,
-    attrs: `id="${id}" data-instrument data-example-id="${esc(`${rev.slice(0, 7)}:${ex.file}`)}"${autoplay ? ' data-autoplay' : ''} style="--x:${xOf(a, f.t).toFixed(4)}"`,
+    attrs: `id="${id}" data-instrument data-motion="figure" data-example-id="${esc(`${rev.slice(0, 7)}:${ex.file}`)}"${autoplay ? ' data-autoplay' : ''} style="--x:${xOf(a, f.t).toFixed(4)}"`,
     head: `<p class="instrument-head"><code>${esc(ex.file)}</code><span>read as ${inline(hl, ex.shown)} by the reference reader at <code>${esc(rev.slice(0, 7))}</code></span></p>`,
     code: code(hl, ex.source, { won: f.lines, label: `${ex.file}, the source`, file: ex.file }),
     timeline: timeline(hl, a, ex, start, { id, scrub }),

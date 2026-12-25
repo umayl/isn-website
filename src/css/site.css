@@ -46,11 +46,11 @@ a:hover { text-decoration-color: var(--meaning-current); text-decoration-thickne
 /* ——— Header: sticky, compacts after 24px of scroll (motion.js sets
    data-scrolled). Its box keeps its full height in the flow, so compacting
    moves nothing below it; only the bar gets shorter. */
-.site-header { position: sticky; top: 0; z-index: 20; height: var(--header); pointer-events: none; }
+.site-header { position: sticky; top: 0; z-index: 20; height: var(--header); pointer-events: none; view-transition-name: site-header; }
 .site-header::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--bar, var(--header)); background: rgb(251 251 252 / .86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--ink-5), 0 8px 24px rgb(12 14 18 / .06); opacity: 0; }
 [data-scrolled] .site-header { --bar: var(--header-compact); }
 .bar { position: relative; display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem); height: var(--bar, var(--header)); max-width: var(--page); margin-inline: auto; padding-inline: var(--pad); pointer-events: auto; }
-.site-name { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; font: 600 1.25rem/1 var(--font-display); letter-spacing: -.01em; text-decoration: none; }
+.site-name { view-transition-name: wordmark; display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; font: 600 1.25rem/1 var(--font-display); letter-spacing: -.01em; text-decoration: none; }
 .site-name .mark { width: 9px; height: 9px; rotate: 45deg; background: var(--meaning-current); }
 .nav { margin-inline-start: auto; }
 .nav > ul { display: flex; align-items: center; gap: clamp(.25rem, 1.4vw, 1.25rem); list-style: none; margin: 0; padding: 0; }
@@ -236,6 +236,8 @@ td.num, td:first-child code { white-space: nowrap; }
 @container (max-width: 26rem) { .axis-labels span:not(:first-child, :last-child):nth-child(even) { visibility: hidden; } }
 
 .overlay { position: absolute; top: 0; bottom: var(--cursor-depth); left: calc(var(--label) + var(--gap)); right: calc(var(--thumb) / 2); pointer-events: none; }
+/* The one axis each page shares with the others, for motion.css to morph. */
+#ball .overlay, #signal .overlay, #ball-view .overlay { view-transition-name: isn-axis; }
 .tick { position: absolute; bottom: calc(var(--axis-depth) - 5px); height: 5px; border-left: 1px solid var(--ink-3); }
 .tick.major { height: 7px; bottom: calc(var(--axis-depth) - 7px); border-left-color: var(--ink-1); }
 .endpoint { position: absolute; top: 0; bottom: var(--axis-depth); border-left: 1px dotted var(--ink-4); }

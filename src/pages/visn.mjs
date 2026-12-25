@@ -48,7 +48,7 @@ export default function visn(c) {
 <p>Built, and tested on every example in its documentation: the vocabulary of keys and marks, ${nt('visn scene')} and the scene format. Planned: edits on the drawing that flow back to the text, the built-in views Lanes and Orbit, and drags that write back through known inverses.</p>
 </header>
 
-<section class="section" aria-labelledby="view">
+<section class="section" data-motion="section" aria-labelledby="view">
 <p class="kicker">Read as a stream</p>
 <h2 id="view">A view of the ball</h2>
 <p>The ISN reader reads a view like any other stream. Move <i>t</i>: at the instant of impact, one line overrides ${nt('fill')} and nothing else.</p>
@@ -60,7 +60,7 @@ ${readingsTable(v.ballView)}
 <p>At 2, the one instant of impact, ${nt('fill')} reads ${nt(fill2.display)}. Per-key precedence keeps the rest: line ${at2.lines.fill} overrides ${nt('fill')} and nothing else, so ${nt('mark')} still comes from line ${at2.lines.mark} and ${nt('y')} from line ${at2.lines.y}. ${nt('mint')} and ${nt('red')} are ordinary bindings, because VISN knows no colour names: a fill is a block ${nt('{ r, g, b }')} in sRGB, each channel from 0 to 1. ${nt('height')} is bound nowhere here, so it is a free name, and the reading keeps ${nt('y')} as the symbol ${nt('height(2)')} until a model binds it.</p>
 </section>
 
-${s ? `<section class="section" aria-labelledby="scene">
+${s ? `<section class="section" data-motion="section" aria-labelledby="scene">
 <p class="kicker">Drawn as a scene</p>
 <h2 id="scene">What ${nt('visn scene')} draws</h2>
 <p>Bind ${nt('height')} and the view becomes a picture. This is the first view in the VISN README, with ${nt('height')} falling from 10 over five units of <i>t</i>. Each panel below is drawn from the scene ${nt('visn scene')} wrote at that coordinate, when this site was last synced with umayl/visn: the dot's ${nt('y')} and ${nt('fill')} are the scene's numbers, and the line under each panel is the line that won ${nt('y')}.</p>
@@ -74,7 +74,7 @@ ${code(hl, s.source, { label: 'The program and its view', file: 'ball_view.isn' 
 </details>
 </section>` : ''}
 
-<section class="section" aria-labelledby="keys">
+<section class="section" data-motion="section" aria-labelledby="keys">
 <p class="kicker">The vocabulary</p>
 <h2 id="keys">Ten keys, three marks</h2>
 <p>The keys are ${nt('mark')} (${nt('dot')}, ${nt('line')} or ${nt('text')}), ${nt('x')}, ${nt('y')}, ${nt('z')}, ${nt('x2')}, ${nt('y2')}, ${nt('z2')}, ${nt('size')}, ${nt('fill')} and ${nt('text')}. ${nt('visn scene')} reads a view at a coordinate and writes a scene: the marks, each key’s number, colour or text, and the line that won it. A renderer draws the scene without knowing ISN. <a href="https://github.com/umayl/visn/blob/main/docs/scene.md">The scene format${ext}</a> is specified in umayl/visn.</p>

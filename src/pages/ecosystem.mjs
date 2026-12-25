@@ -8,7 +8,7 @@ const list = (kind, items) => `<p class="state-head">${kind === 'built' ? 'Built
 // planned. The status table and the evidence live on /roadmap/.
 export default function ecosystem(c) {
   const gh = (repo) => `https://github.com/umayl/${repo}`;
-  const project = (id, name, repo, lede, built, planned, more = '') => `<section class="section project" aria-labelledby="${id}">
+  const project = (id, name, repo, lede, built, planned, more = '') => `<section class="section project" data-motion="section" aria-labelledby="${id}">
 <p class="kicker"><a href="${gh(repo)}">umayl/${repo}${ext}</a></p>
 <h2 id="${id}">${name}</h2>
 <p class="lede">${lede}</p>
@@ -65,7 +65,7 @@ ${project('workbench', 'The workbench <span class="badge">planned</span>', 'isn-
     'the editor and inspector, and a web build on this site',
   ], `<p><a href="${c.base}roadmap/#workbench">The workbench plan</a></p>`)}
 
-<section class="section project" aria-labelledby="site">
+<section class="section project" data-motion="section" aria-labelledby="site">
 <p class="kicker"><a href="${gh('isn-website')}">umayl/isn-website${ext}</a></p>
 <h2 id="site">This site</h2>
 <p>Static pages, built ahead of time. The build sends every sample to the reference reader at revision <code>${c.rev.slice(0, 7)}</code> and stops if a sample that should read fails, if one that should fail does not, if any reading on these pages differs from the reader's, or if a link into the specification names a section it does not have. The sliders show readings taken at build time; nothing on this site evaluates ISN in the browser.</p>

@@ -18,6 +18,7 @@ function readoutRow(f, r) {
   const dd = document.createElement('dd');
   const v = document.createElement('code');
   v.className = 'nt';
+  v.dataset.motion = 'numeral';
   v.textContent = r.v;
   const l = document.createElement('small');
   l.textContent = r.l;

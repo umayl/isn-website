@@ -13,7 +13,7 @@ const STEPS = [
 export default function learn(c) {
   const { hl, v, a } = c;
   const r = (id, at) => v[id].readings.find((x) => x.at === at);
-  const step = (i, body, pull = null) => `<section class="step" id="step-${i + 1}" data-step-section aria-labelledby="${STEPS[i][0]}">
+  const step = (i, body, pull = null) => `<section class="step" data-motion="section" id="step-${i + 1}" data-step-section aria-labelledby="${STEPS[i][0]}">
 <div class="step-head"><span class="step-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
 <p class="kicker">Step ${i + 1} of ${STEPS.length}</p>
 <h2 id="${STEPS[i][0]}">${STEPS[i][1]}</h2></div>
@@ -120,7 +120,7 @@ ${terminal([`isn check ${v.juxtaposition.file}`], v.juxtaposition.check.output)}
 </div>
 </div>
 
-<section class="section" aria-labelledby="read-on">
+<section class="section" data-motion="section" aria-labelledby="read-on">
 <p class="kicker">Further</p>
 <h2 id="read-on">Read on in the specification</h2>
 <p>The specification goes further than these seven steps:</p>

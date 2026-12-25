@@ -54,7 +54,7 @@ ${p.workbench}
 ${p.data}
 </section>
 
-<section class="section start" aria-labelledby="install">
+<section class="section start" data-motion="section" aria-labelledby="install">
 <div>
 <p class="kicker">Install</p>
 <h2 id="install">Install the reader</h2>
