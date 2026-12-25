@@ -49,9 +49,10 @@ ${terminal([`isn json < request.json`], null, { label: 'Read command' })}
 <p>The value is ${nt(c.json.response.display ?? '')}, supplied by line ${c.json.response.reading?.from?.line ?? ''}: the single instant ${nt('[3ₜ]')}, written last, wins at 3. <a href="${c.jsonDoc}">The JSON interface<span class="ext" aria-hidden="true">↗</span></a> documents every field.</p>
 </li>
 <li class="section">
-<h2 id="editor">Add the editor extension</h2>
-<p>The VS Code extension highlights both spellings. It is not on the Marketplace yet; build it from <a href="https://github.com/umayl/vscode-isn">umayl/vscode-isn<span class="ext" aria-hidden="true">↗</span></a> and install the package it makes:</p>
+<h2 id="editor">Editor support</h2>
+<p>What exists today is highlighting: a TextMate grammar for ${nt('.isn')} files in <a href="https://github.com/umayl/vscode-isn">umayl/vscode-isn<span class="ext" aria-hidden="true">↗</span></a>, tested by 177 scope assertions. The same grammar highlights every sample on this site. The VS Code extension that carries it is not on the Marketplace yet; build it from the repository and install the package it makes:</p>
 ${terminal(['npm ci', 'npm run package', 'code --install-extension isn-0.1.0.vsix'], null, { label: 'Extension commands' })}
+<p><span class="badge">Next</span> Squiggles, hovers and quick fixes, through ${nt('isn lsp')}: a language server that translates the Language Server Protocol to the core's ${nt('api::respond')} and adds nothing of its own, so an editor shows exactly what ${nt('isn check')} prints. Planned, not built: <a href="${c.roadmap}#v-editor-support">ROADMAP.md, V. Editor support<span class="ext" aria-hidden="true">↗</span></a>.</p>
 </li>
 <li class="section">
 <h2 id="visn">VISN, optionally</h2>

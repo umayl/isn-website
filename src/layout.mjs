@@ -11,6 +11,7 @@ const ECOSYSTEM = [
   ['ecosystem/#isn', 'The reader', 'isn check, isn json and the Rust library'],
   ['visn/', 'VISN', 'Views written in ISN, drawn from scenes'],
   ['ecosystem/#vscode', 'Editor', 'Highlighting for Visual Studio Code'],
+  ['install/#editor', 'VS Code extension', 'Install it, and what comes next'],
   ['roadmap/#workbench', 'Workbench', 'An editor and inspector', 'planned'],
 ];
 
