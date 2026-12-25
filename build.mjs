@@ -17,7 +17,7 @@ import { examples } from './src/content/examples.mjs';
 import { statusTable } from './src/content/status.mjs';
 import { GITHUB, shell } from './src/layout.mjs';
 import { PAGE_BUDGET, checkSite, githubAnchors, weights } from './src/lib/checks.mjs';
-import { buildFont } from './src/lib/fonts.mjs';
+import { buildEditorialFonts, buildFont } from './src/lib/fonts.mjs';
 import { createHighlighter } from './src/lib/highlight.mjs';
 import { analyse, fmtNumber } from './src/lib/isn.mjs';
 import { createReader } from './src/lib/reader.mjs';
@@ -120,12 +120,18 @@ const render = (assets) => pages.map((p) => ({ file: fileFor(p), html: shell({ .
 const hash = (data) => createHash('sha256').update(data).digest('hex').slice(0, 10);
 const named = (name, data) => name.replace(/(\.[a-z0-9]+)$/, `.${hash(data)}$1`);
 
-const font = await buildFont(render({ css: '', js: '', font: '' }).map((p) => p.html), new URL('./fonts/', import.meta.url));
+const fontDir = new URL('./fonts/', import.meta.url);
+const fontPages = render({ css: '', js: '', font: '' }).map((p) => p.html);
+const font = await buildFont(fontPages, fontDir);
 if (font.missing.length) stop('Characters the notation face cannot draw', font.missing);
-const fontName = named(font.name, font.data);
-const css = `${font.css.replace('{{font}}', fontName)}\n${readFileSync(join(ROOT, 'src/css/site.css'), 'utf8')}`;
+const faces = [font, ...await buildEditorialFonts(fontPages, fontDir)]
+  .map((face) => ({ ...face, filename: named(face.name, face.data) }));
+const css = [
+  ...faces.map((face) => face.css.replace('{{font}}', face.filename)),
+  readFileSync(join(ROOT, 'src/css/site.css'), 'utf8'),
+].join('\n');
 const js = readFileSync(join(ROOT, 'src/js/site.js'), 'utf8');
-const assets = { font: `assets/${fontName}`, css: `assets/${named('site.css', css)}`, js: `assets/${named('site.js', js)}` };
+const assets = { font: `assets/${faces[0].filename}`, css: `assets/${named('site.css', css)}`, js: `assets/${named('site.js', js)}` };
 
 // 4. Write the site.
 rmSync(DIST, { recursive: true, force: true });
@@ -135,8 +141,10 @@ const write = (rel, data) => {
   writeFileSync(path, data);
 };
 for (const p of render(assets)) write(p.file, p.html);
-write(assets.font, font.data);
-write(`assets/${font.licence.name}`, font.licence.data);
+for (const face of faces) {
+  write(`assets/${face.filename}`, face.data);
+  if (face.licence) write(`assets/${face.licence.name}`, face.licence.data);
+}
 write(assets.css, css);
 write(assets.js, js);
 

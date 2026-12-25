@@ -1,14 +1,5 @@
-// The notation face, self-hosted and cut down to the characters the pages
-// use. Notation needs one face that draws ⇒, ₜ, ∞, · and superscripts, or
-// columns of code drift; system monospace faces do not reliably have ₜ.
-//
-// FACE is the only place the face is named. To change it, put the variable
-// font and its licence in fonts/ and edit FACE: the build subsets it, writes
-// its @font-face rules, and sets the custom property --font-notation, which
-// site.css uses for code, pre, kbd, samp and .nt.
-//
-// Victor Mono (provisional) is OFL without a Reserved Font Name, so a subset
-// keeps its name.
+// Self-hosted faces. Notation needs one face that draws ⇒, ₜ, ∞, · and
+// superscripts, or columns of code drift.
 import { readFileSync } from 'node:fs';
 import subsetFont from 'subset-font';
 
@@ -19,6 +10,38 @@ export const FACE = {
 };
 
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+const unescape = (text) => text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (e, n) => (
+  n[0] === '#' ? String.fromCodePoint(/^#x/i.test(n) ? parseInt(n.slice(2), 16) : parseInt(n.slice(1), 10)) : ENTITIES[n] ?? e
+));
+
+const licenceFile = (out, file, dir) => ({
+  name: `${out}-licence.txt`, data: readFileSync(new URL(file, dir), 'utf8'),
+});
+
+export async function buildEditorialFonts(pages, dir) {
+  const html = pages.join('\n').replace(/<script\b[\s\S]*?<\/script>/g, '');
+  const textOf = (pattern) => [...html.matchAll(pattern)].map(([, text]) => unescape(text.replace(/<[^>]+>/g, ''))).join('');
+  // Bodoni is only used for headings, ordered-list markers and coordinates.
+  // Limit italics to the marked prose, not the diagram elements (also <i>).
+  const display = ` 0123456789-.−${textOf(/<h[1-3]\b[^>]*>(.*?)<\/h[1-3]>/gs)}`;
+  const italic = ` ${textOf(/<(?:i|em)>(.*?)<\/(?:i|em)>/gs)}`;
+  const faces = [
+    { family: 'Newsreader', file: 'Newsreader.ttf', out: 'newsreader', text: `${ASCII}·ÀÇÉàéèêëîïôùûüœ‘’“”–—−`, opsz: 18 },
+    { family: 'Newsreader', file: 'Newsreader-Italic.ttf', out: 'newsreader-italic', text: italic, opsz: 18, style: 'italic' },
+    { family: 'Bodoni Moda', file: 'BodoniModa.ttf', out: 'bodoni-moda', text: display, opsz: 40 },
+  ];
+  return Promise.all(faces.map(async ({ family, file, out, text, opsz, style = 'normal' }) => {
+    const data = await subsetFont(readFileSync(new URL(file, dir)), text, {
+      targetFormat: 'woff2', variationAxes: { opsz, wght: 400 },
+    });
+    return {
+      name: `${out}.woff2`, data,
+      css: `@font-face{font-family:"${family}";src:url("{{font}}") format("woff2");font-weight:400;font-style:${style};font-display:swap}`,
+      licence: style === 'normal' ? licenceFile(out, `OFL-${file.replace('.ttf', '')}.txt`, dir) : null,
+    };
+  }));
+}
 
 function table(buf, tag) {
   const n = buf.readUInt16BE(4);
@@ -43,7 +66,6 @@ function metrics(buf, fallback) {
 // or inside anything with the class `nt`.
 const MONO_TAGS = new Set(['code', 'pre', 'kbd', 'samp']);
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
 
 export function notationText(html) {
   const chars = new Set();
@@ -54,7 +76,7 @@ export function notationText(html) {
   while ((m = re.exec(body))) {
     if (m[3] !== undefined) {
       if (!stack.at(-1)) continue;
-      const text = m[3].replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (e, n) => (n[0] === '#' ? String.fromCodePoint(/^#x/i.test(n) ? parseInt(n.slice(2), 16) : parseInt(n.slice(1), 10)) : ENTITIES[n] ?? e));
+      const text = unescape(m[3]);
       for (const c of text) if (!/\s/.test(c)) chars.add(c);
       continue;
     }
@@ -84,7 +106,7 @@ export async function buildFont(pages, dir) {
   });
   const m = metrics(src, FACE.fallback);
   // The licence travels with the subset, as the OFL asks.
-  const licence = { name: `${FACE.out}-licence.txt`, data: readFileSync(new URL(FACE.licence, dir), 'utf8') };
+  const licence = licenceFile(FACE.out, FACE.licence, dir);
   const notice = licence.data.split('\n')[0].trim().replace(/\*\//g, '');
   const css = [
     `/* ${FACE.family}: ${notice}. Licensed under the SIL Open Font License 1.1: ${licence.name} */`,
