@@ -8,7 +8,8 @@ import { existsSync, readFileSync } from 'node:fs';
 export const GRAMMAR = new URL('../../grammar/isn.tmLanguage.json', import.meta.url);
 
 // A scope's brackets, arrow and arithmetic belong to the scope; a stream is
-// named where it is defined and where it is called; punctuation has no role.
+// named where it is defined and where it is called; a top-level binding
+// (`g: 9.8`) is a definition like a stream; punctuation has no role.
 // `scopes` runs from outermost to innermost.
 function role(scopes) {
   const inner = scopes.at(-1) ?? '';
@@ -16,6 +17,7 @@ function role(scopes) {
   if (has(/^comment/)) return 'comment';
   if (/^invalid/.test(inner)) return 'invalid';
   if (/^keyword\.other\.unit\.tag/.test(inner) || /^variable\.parameter\.anchor/.test(inner)) return 'anchor';
+  if (/^entity\.name\.function\.binding/.test(inner)) return 'definition';
   if (/^entity\.name\.function/.test(inner)) return has(/^meta\.function-call/) ? 'call' : 'definition';
   if (/^support\.function/.test(inner)) return 'call';
   if (/^support\.type\.property-name/.test(inner)) return 'key';

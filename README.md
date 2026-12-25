@@ -76,7 +76,7 @@ The site uses system colours and system fonts for everything else.
 
 ## Highlighting
 
-Samples are highlighted with [Shiki](https://shiki.style) at build time, using the TextMate grammar in [`grammar/`](grammar). The grammar is an early draft copied from [umayl/vscode-isn](https://github.com/umayl/vscode-isn); [`grammar/SOURCE`](grammar/SOURCE) records the revision it came from. `npm run sync-grammar` copies it again from `../vscode-isn`, or from the path given.
+Samples are highlighted with [Shiki](https://shiki.style) at build time, using the TextMate grammar in [`grammar/`](grammar). The grammar is copied from a commit of [umayl/vscode-isn](https://github.com/umayl/vscode-isn), recorded in [`grammar/SOURCE`](grammar/SOURCE). `npm run sync-grammar -- <revision> [path]` copies it again from that commit of `../vscode-isn`, or of the checkout at the path given; it reads the commit with git, never the working tree. Each grammar scope maps to a role in [`src/lib/highlight.mjs`](src/lib/highlight.mjs): a top-level binding, `entity.name.function.binding.isn`, is a definition, as a stream name is.
 
 ## Deploying
 

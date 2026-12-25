@@ -38,14 +38,10 @@
       "begin": "(?<![A-Za-z\\x{C0}-\\x{D6}\\x{D8}-\\x{F6}\\x{F8}-\\x{24F}\\x{391}-\\x{3A9}\\x{3B1}-\\x{3C9}\\x{410}-\\x{44F}_])((?!(?:inf|undefined)(?=(?>(?:_t)*)(?![A-Za-z\\x{C0}-\\x{D6}\\x{D8}-\\x{F6}\\x{F8}-\\x{24F}\\x{391}-\\x{3A9}\\x{3B1}-\\x{3C9}\\x{410}-\\x{44F}0-9_])))(?![0-9])(?:[A-Za-z\\x{C0}-\\x{D6}\\x{D8}-\\x{F6}\\x{F8}-\\x{24F}\\x{391}-\\x{3A9}\\x{3B1}-\\x{3C9}\\x{410}-\\x{44F}0-9]|_(?!t)|(?>(?:_t)+)(?=[A-Za-z\\x{C0}-\\x{D6}\\x{D8}-\\x{F6}\\x{F8}-\\x{24F}\\x{391}-\\x{3A9}\\x{3B1}-\\x{3C9}\\x{410}-\\x{44F}0-9_]))++)((?:ₜ|(?>(?:_t)+)(?![A-Za-z\\x{C0}-\\x{D6}\\x{D8}-\\x{F6}\\x{F8}-\\x{24F}\\x{391}-\\x{3A9}\\x{3B1}-\\x{3C9}\\x{410}-\\x{44F}0-9_]))*+)[ \\t]*+(:)",
       "beginCaptures": {
         "1": {
-          "name": "support.type.property-name.isn"
+          "name": "entity.name.function.binding.isn"
         },
         "2": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         },
         "3": {
           "name": "punctuation.separator.key-value.isn"
@@ -67,11 +63,7 @@
           "name": "entity.name.function.isn"
         },
         "2": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         }
       }
     },
@@ -111,11 +103,7 @@
           "name": "variable.parameter.anchor.isn"
         },
         "2": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         }
       }
     },
@@ -172,11 +160,7 @@
           "name": "constant.language.undefined.isn"
         },
         "3": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         },
         "4": {
           "name": "punctuation.section.scope.end.isn"
@@ -220,11 +204,7 @@
           "name": "support.type.property-name.isn"
         },
         "2": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         }
       }
     },
@@ -313,11 +293,7 @@
           "name": "entity.name.function.isn"
         },
         "3": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         },
         "4": {
           "name": "punctuation.definition.arguments.begin.isn"
@@ -363,11 +339,7 @@
           "name": "constant.language.undefined.isn"
         },
         "2": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         }
       }
     },
@@ -378,11 +350,7 @@
           "name": "constant.language.infinity.isn"
         },
         "2": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         },
         "3": {
           "name": "constant.language.infinity.isn"
@@ -399,11 +367,7 @@
           "name": "variable.language.progress.isn"
         },
         "3": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         }
       }
     },
@@ -418,28 +382,12 @@
           "name": "variable.other.isn"
         },
         "2": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
+          "name": "keyword.other.unit.tag.isn"
         }
       }
     },
     "tag": {
       "match": "(?<![A-Za-z\\x{C0}-\\x{D6}\\x{D8}-\\x{F6}\\x{F8}-\\x{24F}\\x{391}-\\x{3A9}\\x{3B1}-\\x{3C9}\\x{410}-\\x{44F}_])(?:ₜ|(?>(?:_t)+)(?![A-Za-z\\x{C0}-\\x{D6}\\x{D8}-\\x{F6}\\x{F8}-\\x{24F}\\x{391}-\\x{3A9}\\x{3B1}-\\x{3C9}\\x{410}-\\x{44F}0-9_]))++",
-      "captures": {
-        "0": {
-          "patterns": [
-            {
-              "include": "#tag-unit"
-            }
-          ]
-        }
-      }
-    },
-    "tag-unit": {
-      "match": "ₜ|_t",
       "name": "keyword.other.unit.tag.isn"
     },
     "superscript": {

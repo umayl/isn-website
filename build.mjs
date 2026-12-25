@@ -169,5 +169,6 @@ log(`\n${'page'.padEnd(24)}${'html'.padStart(9)}${'css+js'.padStart(9)}${'font'.
 for (const w of pageWeights) log(`${w.page.padEnd(24)}${kb(w.html)}${kb(w.assets)}${kb(w.fonts)}${kb(w.total)}`);
 const s = reader.stats;
 log(`\n${Object.keys(v).length} samples verified with the reader at ${rev.slice(0, 7)}; ${s.requests} readings (${s.spawned} run, ${s.cached} cached).`);
-log(`${font.count} characters in the notation face. ${hl.provisional ? 'No highlighting.' : 'Highlighted with the vendored vscode-isn grammar.'}`);
+const grammarRev = existsSync(join(ROOT, 'grammar', 'SOURCE')) ? readFileSync(join(ROOT, 'grammar', 'SOURCE'), 'utf8').match(/\b[0-9a-f]{40}\b/)?.[0] : null;
+log(`${font.count} characters in the notation face. ${hl.provisional ? 'No highlighting.' : `Highlighted with the vscode-isn grammar ${grammarRev ? `at ${grammarRev.slice(0, 7)}` : 'from an unrecorded commit'}.`}`);
 log(`Built ${built.size} pages into dist/ in ${((Date.now() - started) / 1000).toFixed(1)} s.`);
