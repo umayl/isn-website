@@ -5,7 +5,9 @@
   "description": "The website for ISN, Interval-Scoped Notation: isn-lang.org",
   "type": "module",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "sync-grammar": "node scripts/sync-grammar.mjs"
+  },
   "engines": {
     "node": ">=20"
   },

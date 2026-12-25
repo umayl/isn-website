@@ -1,0 +1,79 @@
+// Syntax roles for ISN. The TextMate grammar vendored from umayl/vscode-isn is
+// the only description of ISN's syntax here: this file maps the grammar's
+// scopes to a few semantic roles and never tokenizes ISN itself. The roles
+// are written into the markup as `tok-<role>` classes; how they look is the
+// stylesheet's business.
+import { existsSync, readFileSync } from 'node:fs';
+
+export const GRAMMAR = new URL('../../grammar/isn.tmLanguage.json', import.meta.url);
+
+// A scope's brackets, arrow and arithmetic belong to the scope; a stream is
+// named where it is defined and where it is called; punctuation has no role.
+// `scopes` runs from outermost to innermost.
+function role(scopes) {
+  const inner = scopes.at(-1) ?? '';
+  const has = (re) => scopes.some((s) => re.test(s));
+  if (has(/^comment/)) return 'comment';
+  if (/^invalid/.test(inner)) return 'invalid';
+  if (/^keyword\.other\.unit\.tag/.test(inner) || /^variable\.parameter\.anchor/.test(inner)) return 'anchor';
+  if (/^entity\.name\.function/.test(inner)) return has(/^meta\.function-call/) ? 'call' : 'definition';
+  if (/^support\.function/.test(inner)) return 'call';
+  if (/^support\.type\.property-name/.test(inner)) return 'key';
+  if (/^(punctuation\.section\.scope|keyword\.operator\.arrow\.scope)/.test(inner)) return 'scope';
+  if (/^keyword\.operator/.test(inner)) {
+    const at = scopes.findLastIndex((s) => /^meta\.scope/.test(s));
+    if (at >= 0 && !scopes.slice(at + 1).some((s) => /^meta\.(function-call|parens|block)/.test(s))) return 'scope';
+    return 'operator';
+  }
+  if (/^constant\.numeric/.test(inner)) return 'number';
+  if (/^constant\.language/.test(inner)) return 'keyword';
+  if (/^(variable|meta\.value)/.test(inner)) return 'name';
+  return null;
+}
+
+// A number, name or ∞ written right before its tag is one anchor: `30ₜ`.
+function anchors(line) {
+  for (let i = 0; i < line.length - 1; i++) {
+    if (line[i + 1].role === 'anchor' && ['number', 'name', 'keyword'].includes(line[i].role)) line[i].role = 'anchor';
+  }
+  const out = [];
+  for (const t of line) {
+    const last = out.at(-1);
+    if (last && last.role === t.role) last.text += t.text;
+    else out.push({ ...t });
+  }
+  return out;
+}
+
+export async function createHighlighter() {
+  if (!existsSync(GRAMMAR)) {
+    // No grammar: no roles at all, rather than a second, divergent tokenizer.
+    return {
+      provisional: true,
+      lines: (code) => code.replace(/\n$/, '').split('\n').map((text) => [{ text, role: null }]),
+    };
+  }
+  const grammar = JSON.parse(readFileSync(GRAMMAR, 'utf8'));
+  const { createHighlighter: shiki } = await import('shiki');
+  const theme = { name: 'roles', type: 'dark', fg: '#000000', bg: '#ffffff', settings: [] };
+  const hl = await shiki({ themes: [theme], langs: [{ ...grammar, name: 'isn' }] });
+  return {
+    provisional: false,
+    lines(code) {
+      // No time limit: under load, a line cut off part-way would lose its
+      // roles silently, or crash the explanation pass.
+      const { tokens } = hl.codeToTokens(code.replace(/\n$/, ''), { lang: 'isn', theme: 'roles', includeExplanation: true, tokenizeTimeLimit: 0 });
+      return tokens.map((line) => {
+        const parts = [];
+        for (const tok of line) {
+          for (const part of tok.explanation ?? [{ content: tok.content, scopes: [] }]) {
+            // Whitespace never carries a role, so it cannot join two tokens.
+            const r = /^\s+$/.test(part.content) ? null : role(part.scopes.map((s) => s.scopeName));
+            parts.push({ text: part.content, role: r });
+          }
+        }
+        return anchors(parts);
+      });
+    },
+  };
+}
