@@ -77,7 +77,16 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
   const f = a.frames[frameIndex];
   const active = new Set(f.keys.map((k) => k.entry));
   const marks = instants(a, ex);
-  const scopes = a.entries.map((e) => `<li class="row${active.has(e.index) ? ' is-active' : ''}" data-motion="scope" data-entry="${e.index}"><span class="row-label"><span class="line-no">${e.line}</span> ${inline(hl, e.scopeText)}</span><span class="track">${e.runs.map((r) => span(r, 'bar')).join('')}</span></li>`).join('\n');
+  const src = ex.source.split('\n');
+  // A lane can carry its scope and body as written, clipped to its first run.
+  const laneText = (e) => {
+    const r = e.runs[0];
+    if (!r) return '';
+    const body = src.slice(e.line, e.endLine - 1).map((l) => l.trim()).join(' ').replace(/,$/, '');
+    const box = r.point || r.openEnd ? `left:${pct(r.a)};right:0` : `left:${pct(r.a)};width:${pct(r.b - r.a)}`;
+    return `<span class="lane-text${r.point ? ' at-point' : ''}" aria-hidden="true" style="${box}">${inline(hl, e.scopeText)}${body ? ` ${inline(hl, body)}` : ''}</span>`;
+  };
+  const scopes = a.entries.map((e) => `<li class="row${active.has(e.index) ? ' is-active' : ''}" data-motion="scope" data-entry="${e.index}"><span class="row-label"><span class="line-no">${e.line}</span> <span class="row-scope">${inline(hl, e.scopeText)}</span></span><span class="track">${e.runs.map((r) => span(r, 'bar')).join('')}${laneText(e)}</span></li>`).join('\n');
   const keys = a.rows.map((row) => `<li class="row" data-motion="scope"${row.name ? ` data-key="${esc(row.name)}"` : ''}><span class="row-label">${esc(row.name ?? 'value')}</span><span class="track">${row.segs.filter((s) => s.kind !== 'absent').map((s) => {
     const attrs = `${s.entry >= 0 ? ` data-entry="${s.entry}"` : ''} data-kind="${s.kind}" title="${esc(segText(s))}"`;
     return span(s, 'seg', attrs, s.kind === 'gap' ? '' : `<span>${esc(s.text)}</span>`);
@@ -85,6 +94,16 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
   const ticks = a.axis.ticks.map((t) => `<i class="tick${t.label ? ' major' : ''}" style="left:${pct(t.x)}"></i>`).join('');
   const ends = a.axis.endpoints.map((e) => `<i class="endpoint" style="left:${pct(e.x)}"></i>`).join('');
   const pins = marks.map((m) => `<i class="instant" data-motion="instant" style="left:${pct(m.x)}"></i>`).join('');
+  // Where no scope covers t: a gap, marked on the axis itself.
+  const gaps = [];
+  a.frames.forEach((fr, i) => {
+    if (fr.kind !== 'gap') return;
+    const x = xOf(a, fr.t), next = a.frames[i + 1] ? xOf(a, a.frames[i + 1].t) : x;
+    const last = gaps.at(-1);
+    if (last && i > 0 && a.frames[i - 1].kind === 'gap') last.b = next;
+    else gaps.push({ a: x, b: next });
+  });
+  const gapMarks = gaps.map((g) => `<i class="gap-span" style="left:${pct(g.a)};width:${pct(g.b - g.a)}"></i>`).join('');
   const labels = a.axis.ticks.filter((t) => t.label).map((t) => `<span style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
   return `<div class="timeline">
 <div class="chart" role="img" aria-label="${esc(describe(a, ex))}">
@@ -93,7 +112,7 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
 <p class="timeline-label" aria-hidden="true"><span>Key</span><span>Reading of ${inline(hl, ex.shown)}</span></p>
 <ol class="rows keys">${keys}</ol>
 <div class="axis"><span class="axis-name"><i>t</i></span><span class="axis-labels">${labels}</span></div>
-<div class="overlay" data-motion="axis">${ticks}${ends}${pins}<i class="cursor"><b class="nt">${esc(f.label)}ₜ</b></i></div>
+<div class="overlay" data-motion="axis">${ticks}${ends}${gapMarks}${gaps.length ? `<span class="gap-label" style="left:${pct(gaps[0].a)}">gap · no scope covers <i>t</i></span>` : ''}${pins}<i class="cursor"><b class="nt">${esc(f.label)}ₜ</b></i></div>
 </div>
 ${scrub}
 </div>`;
@@ -175,6 +194,8 @@ ${jumps}
     timeline: timeline(hl, a, ex, start, { id, scrub }),
     controls,
     readout: `<output class="readout" for="${id}-t" aria-live="off">${readout(ex, f, rowsMax, tLen)}</output>`,
+    // The same t, set large under the axis and carried along it with the cursor.
+    numeral: `<p class="big-t nt" aria-hidden="true" style="--t-len:${tLen}"><span class="big-t-at"><span data-t data-motion="numeral">${esc(f.label)}</span><small>ₜ</small></span></p>`,
     legend: LEGEND,
     // Hidden until the workbench ships: it opens this example at this t (§79).
     workbench: '<p class="open-workbench" hidden><a data-workbench-link>Open in workbench</a></p>',

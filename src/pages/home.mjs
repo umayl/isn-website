@@ -14,7 +14,7 @@ export default function home(c) {
     body: `
 <section class="hero" ${p.attrs} aria-labelledby="intro">
 <div class="hero-text">
-<p class="kicker">Interval-Scoped Notation</p>
+<p class="kicker"><b>ISN</b> · Interval-Scoped Notation</p>
 <h1 id="intro" class="no-anchor">One notation for smooth and sudden change.</h1>
 <p class="lede">A ball falls smoothly, then stops in an instant. Most tools describe those two kinds of change in two different ways. ISN writes both as values placed on one axis, and every value it reads names the line that supplied it.</p>
 <p>ISN is a declarative notation for streams that change both continuously and in discrete steps, and a strict language derived from it. A value lives in a <em>scope</em> on the axis <i>t</i>: a span such as ${nt('[0ₜ ⇒ 5ₜ]')} or a single instant such as ${nt('[3ₜ]')}. Where scopes overlap, the line written later wins, key by key.</p>
@@ -24,19 +24,19 @@ export default function home(c) {
 <a href="${base}install/">Install the reader</a>
 </div>
 </div>
-<div class="hero-reading">
+<div class="hero-source">
 ${p.head}
+${p.code}
 ${p.readout}
+<svg class="leaders" aria-hidden="true"></svg>
 </div>
 <div class="hero-band">
-${p.timeline}
 ${p.controls}
-</div>
-<div class="hero-code">
-${p.code}
-<p class="hint">Type ${nt('_t')} or ${nt('ₜ')}, ${nt('=>')} or ${nt('⇒')}: the reader accepts both spellings.</p>
+${p.timeline}
+${p.numeral}
 </div>
 <div class="hero-notes">
+<p class="hint">Type ${nt('_t')} or ${nt('ₜ')}, ${nt('=>')} or ${nt('⇒')}: the reader accepts both spellings.</p>
 <ol>
 <li><strong>One construct for both kinds of change.</strong> ${inline(hl, '[xₜ ⇒ xₜ + 2ₜ]')} is a continuous span. ${inline(hl, '[xₜ + 2ₜ]')} drops the arrow and becomes a single instant: the impact.</li>
 <li><strong>Later wins, key by key.</strong> Three scopes meet at <i>t</i> = 2. The impact is written last, so line ${at2.velocity} wins ${nt('velocity')}. It says nothing about ${nt('mass')}, which still comes from line ${at2.mass}.</li>

@@ -107,6 +107,32 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     new ResizeObserver(([en]) => { if (en.contentRect.width !== width) { width = en.contentRect.width; reserve(); } }).observe(dl);
   }
 
+  // On the home page, leaders run from each line that won to the key it
+  // supplied. They are drawn over the layout, so they never move it.
+  const svg = fig.querySelector('svg.leaders');
+  const code = fig.querySelector('pre.code');
+  const lead = svg && code ? () => {
+    const box = svg.getBoundingClientRect();
+    const right = code.getBoundingClientRect().right - box.left;
+    let d = '', dots = '';
+    [...out.querySelectorAll('dl > div')].forEach((row, i) => {
+      const badge = row.querySelector('small');
+      const n = /line (\d+)/.exec(badge?.textContent ?? '')?.[1];
+      const ln = n && lines.find((l) => l.dataset.line === n);
+      if (!ln) return;
+      const a = ln.getBoundingClientRect(), b = badge.getBoundingClientRect();
+      const ay = Math.round(a.top + a.height / 2 - box.top) + .5, by = Math.round(b.top + b.height / 2 - box.top) + .5;
+      const bx = b.right - box.left, x = Math.round(Math.max(right, bx) + 14 + 10 * i) + .5;
+      d += `M${right} ${ay}H${x}V${by}H${bx}`;
+      dots += `<circle cx="${right}" cy="${ay}" r="2.5"/>`;
+    });
+    svg.innerHTML = `<path d="${d}"/>${dots}`;
+  } : null;
+  if (lead) {
+    document.fonts?.ready.then(lead);
+    if ('ResizeObserver' in window) new ResizeObserver(lead).observe(svg.parentElement);
+  }
+
   let at = -1;
   const show = (i, { user = false } = {}) => {
     i = Math.max(0, Math.min(n - 1, i));
@@ -116,11 +142,12 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     if (String(i) !== input.value) input.value = String(i);
     fig.style.setProperty('--x', String(f.x));
     cursor.textContent = `${f.t}ₜ`;
-    out.querySelector('[data-t]').textContent = f.t;
+    for (const el of fig.querySelectorAll('[data-t]')) el.textContent = f.t;
     out.querySelector('dl').replaceChildren(...f.rows.map((r) => readoutRow(f, r)));
     for (const l of lines) l.classList.toggle('is-won', f.won.includes(Number(l.dataset.line)));
     for (const r of scopes) r.classList.toggle('is-active', f.e.includes(Number(r.dataset.entry)));
     fig.toggleAttribute('data-gap', f.gap);
+    lead?.();
     input.setAttribute('aria-valuetext', valueText(f));
     if ((user === true || user === 'input') && moved) remember(fig.id, i);
     // Tells listeners (motion.js) that the reading changed, as a slider would.

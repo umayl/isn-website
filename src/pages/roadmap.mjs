@@ -3,7 +3,7 @@ import {
   mailto, mission, next, now, principles, problem, questions, readmeAt, roadmapAt, scale, support, workbench,
 } from '../content/roadmap.mjs';
 import { PROJECTS } from '../content/status.mjs';
-import { esc, nt } from '../lib/render.mjs';
+import { esc, inline, nt } from '../lib/render.mjs';
 
 // Text from the content modules is escaped; `code` spans become notation.
 const rich = (s) => String(s ?? '').split('`').map((part, i) => (i % 2 ? nt(part) : esc(part))).join('');
@@ -24,14 +24,17 @@ ${inner}
 
 // The three tiers on one axis: Now as closed blocks, Next as outlines whose
 // end is still open, Horizon as a band that runs off the page. Each block is
-// one item below, and links to it.
-const tierAxis = () => {
+// one item below, and links to it. Each tier is named by its own scope:
+// closed, open at the end, and open at both ends.
+const GRAMMAR = { now: '[a ⇒ b]', next: '[a ⇒]', horizon: '[⇒]' };
+const tierAxis = (hl) => {
+  const name = (id, count) => `<p class="tier-name"><span class="tier-label">${esc(TIERS[id].label)}</span> <code class="gram" aria-hidden="true">${inline(hl, GRAMMAR[id])}</code> <span class="tier-count">${count}</span></p>`;
   const blocks = (id, items, label) => items.map((item) => `<li><a class="blk" href="#${id}-${esc(item.id)}"><span class="vh">${esc(TIERS[id].label)}: </span>${esc(label(item))}</a></li>`).join('');
   return `<figure class="tier-axis">
 <ol class="tier-band">
-<li class="tier-group" data-tier="now"><p class="tier-name">${esc(TIERS.now.label)} <span>${now.length} built and tested</span></p><ol class="tier-blocks">${blocks('now', now, (i) => i.title)}</ol></li>
-<li class="tier-group" data-tier="next"><p class="tier-name">${esc(TIERS.next.label)} <span>${next.length} planned</span></p><ol class="tier-blocks">${blocks('next', next, (i) => i.title)}</ol></li>
-<li class="tier-group" data-tier="horizon"><p class="tier-name">${esc(TIERS.horizon.label)} <span>${horizon.length} imagined</span></p><ol class="tier-blocks">${blocks('horizon', horizon, (i) => i.title)}</ol></li>
+<li class="tier-group" data-tier="now">${name('now', `${now.length} built and tested`)}<ol class="tier-blocks">${blocks('now', now, (i) => i.title)}</ol></li>
+<li class="tier-group" data-tier="next">${name('next', `${next.length} planned`)}<ol class="tier-blocks">${blocks('next', next, (i) => i.title)}</ol></li>
+<li class="tier-group" data-tier="horizon">${name('horizon', `${horizon.length} imagined`)}<ol class="tier-blocks">${blocks('horizon', horizon, (i) => i.title)}</ol></li>
 </ol>
 <figcaption>Every item on this page, on one axis from built to imagined. Each block links to its item.</figcaption>
 </figure>`;
@@ -179,7 +182,7 @@ ${chapter('problem', problem.map((p) => `<p>${rich(p)}</p>`).join('\n'))}
 ${chapter('evidence', evidenceItems())}
 ${chapter('status', c.statusTable())}
 ${chapter('workbench', workbenchPlan(c))}
-${chapter('tiers', `${tierAxis()}
+${chapter('tiers', `${tierAxis(c.hl)}
 <dl class="tiers">
 ${Object.entries(TIERS).map(([id, t]) => `<div><dt>${tier(id)}</dt><dd>${rich(t.definition)}</dd></div>`).join('\n')}
 </dl>

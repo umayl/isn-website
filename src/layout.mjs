@@ -81,8 +81,8 @@ ${notation ? `<link rel="preload" href="${base}${assets.font}" as="font" type="f
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
-<div class="bar">
-<a class="site-name" href="${base}"${here === '' ? ' aria-current="page"' : ''}><span class="mark" aria-hidden="true"></span>ISN</a>
+<div class="header-bar">
+<a class="site-name" href="${base}"${here === '' ? ' aria-current="page"' : ''}>ISN</a>
 <nav class="nav" aria-label="Site"><ul>
 ${links}
 </ul></nav>
