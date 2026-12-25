@@ -152,7 +152,10 @@ bounce(xₜ, v) {
   },
   ballView: {
     file: 'ball_view.isn', stream: 'ball_view', query: 'ball_view(0_t)', shown: 'ball_view(0ₜ)',
-    source: `ball_view(xₜ) {
+    source: `mint: { r: 0.6, g: 1, b: 0.8 }
+red: { r: 1, g: 0, b: 0 }
+
+ball_view(xₜ) {
     [⇒] : {
         mark: dot,
         y: height(t),
@@ -165,9 +168,9 @@ bounce(xₜ, v) {
 `,
     axis: { min: 0, max: 4, den: 4 }, start: '2', readme: 'xib-visn',
     readings: [
-      { at: '1', display: '{ mark: dot, y: height(1), fill: mint }', lines: { fill: 5 } },
-      { at: '2', display: '{ mark: dot, y: height(2), fill: red }', lines: { fill: 8, mark: 3, y: 4 } },
-      { at: '3', display: '{ mark: dot, y: height(3), fill: mint }', lines: { fill: 5 } },
+      { at: '1', display: '{ mark: dot, y: height(1), fill: { r: 0.6, g: 1, b: 0.8 } }', lines: { fill: 8 } },
+      { at: '2', display: '{ mark: dot, y: height(2), fill: { r: 1, g: 0, b: 0 } }', lines: { fill: 11, mark: 6, y: 7 } },
+      { at: '3', display: '{ mark: dot, y: height(3), fill: { r: 0.6, g: 1, b: 0.8 } }', lines: { fill: 8 } },
     ],
   },
   juxtaposition: {

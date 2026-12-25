@@ -50,6 +50,7 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 
 - every sample in [`src/content/examples.mjs`](src/content/examples.mjs) is read by the reader. A valid sample must report no error, and an error sample must report exactly the errors it lists;
 - every reading the copy quotes must match the reader's at that coordinate, and so must the source line of each value, where the copy names one;
+- where a reading is a block, the values shown for its keys must, put back together, give the reader's display of the whole block;
 - samples shown as equivalent must read the same at every coordinate of the slider;
 - every error sample is also run through `isn check`, which must exit with status 1. The output the pages show is that command's own output, captured at build time;
 - every section of the ISN README a sample names must exist;

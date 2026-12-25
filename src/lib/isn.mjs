@@ -40,11 +40,21 @@ function entryOf(entries, span) {
   return entries.findIndex((e) => span.start >= e.span.start && span.end <= e.span.end);
 }
 
+// The reader gives a block no display of its own; a block nested in another
+// is written inside its parent's display, as `{ key: value, ... }`.
+function displayOf(value) {
+  if (value.type !== 'block') return value.display ?? null;
+  return `{ ${value.entries.map((e) => {
+    if (e.reading.kind !== 'value') throw new Error(`a nested block whose key \`${e.key}\` reads ${e.reading.kind}`);
+    return `${e.key}: ${displayOf(e.reading.value)}`;
+  }).join(', ')} }`;
+}
+
 function one(reading, entries, source) {
   const span = reading.from ?? reading.endpoint ?? reading.span ?? null;
   const base = { kind: reading.kind, entry: entryOf(entries, span), line: span?.line ?? null, endLine: span?.end_line ?? null };
   switch (reading.kind) {
-    case 'value': return { ...base, key: reading.value.key ?? null, display: reading.value.display ?? null, text: span ? valueText(slice(source, span)) : null, src: span?.start ?? null };
+    case 'value': return { ...base, key: reading.value.key ?? null, display: displayOf(reading.value), text: span ? valueText(slice(source, span)) : null, src: span?.start ?? null };
     case 'undefined': return { ...base, key: 'undefined', display: 'undefined', text: 'undefined', src: span?.start ?? null };
     case 'unknown': return { ...base, key: 'unknown', display: 'unknown', text: 'unknown coverage', src: span?.start ?? null };
     case 'gap': return { ...base, key: 'gap', display: 'no value', text: 'no value', src: null };
@@ -59,6 +69,10 @@ export function frame(response, entries, source) {
   const keys = r.kind === 'value' && r.value.type === 'block'
     ? r.value.entries.map((e) => ({ name: e.key, ...one(e.reading, entries, source) }))
     : [{ name: null, ...one(r, entries, source) }];
+  if (r.kind === 'value' && r.value.type === 'block' && keys.every((k) => k.kind === 'value')) {
+    const shown = `{ ${keys.map((k) => `${k.name}: ${k.display}`).join(', ')} }`;
+    if (shown !== response.display) throw new Error(`the keys read \`${shown}\`, the reader displays \`${response.display}\``);
+  }
   const lines = new Set();
   for (const k of keys) if (k.line) for (let l = k.line; l <= k.endLine; l++) lines.add(l);
   return { kind: r.kind, type: r.value?.type ?? null, display: response.display, keys, lines: [...lines] };
