@@ -8,8 +8,8 @@
 // stylesheet refers to answers 200, a folder without its slash redirects, the
 // headers from dist/_headers are sent, and a missing path answers 404 with the
 // 404 page. Then in a real browser: nothing logs an error or breaks the
-// Content-Security-Policy, the notation face loads, and every slider changes
-// its reading.
+// Content-Security-Policy, the site's faces load, and every slider changes
+// its reading using the keyboard.
 //
 // The server stands in for Cloudflare's static assets with
 // html_handling "auto-trailing-slash" and not_found_handling "404-page".
@@ -128,8 +128,13 @@ try {
     const want = MISSING.includes(path) ? 404 : 200;
     if (res.status() !== want) problems.push(`${path}: status ${res.status()}, expected ${want}`);
     if (!(await page.locator('h1').count())) problems.push(`${path}: no h1`);
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await page.evaluate(() => [...document.fonts]
+      .filter((face) => face.status === 'loaded').map((face) => face.family.replaceAll('"', '')));
+    for (const family of ['Newsreader', 'Bodoni Moda']) {
+      if (!loaded.includes(family)) problems.push(`${path}: ${family} did not load`);
+    }
     if (await page.locator('code, pre').count()) {
-      await page.evaluate(() => document.fonts.ready);
       const face = await page.evaluate((family) => ({
         loaded: document.fonts.check(`16px "${family}"`, '⇒ₜ'),
         used: getComputedStyle(document.querySelector('code, pre')).fontFamily.includes(family),
@@ -145,6 +150,9 @@ try {
       const before = { text: await fig.locator('.readout').innerText(), x: await fig.locator('.instrument-body').evaluate((e) => e.style.getPropertyValue('--x')) };
       await input.focus();
       for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+      if (!(await input.evaluate((e) => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'))) {
+        problems.push(`${path}#${id}: the slider has no visible keyboard focus`);
+      }
       await page.keyboard.press('End');
       const after = { text: await fig.locator('.readout').innerText(), x: await fig.locator('.instrument-body').evaluate((e) => e.style.getPropertyValue('--x')) };
       if (before.text === after.text) problems.push(`${path}#${id}: the reading did not change when t moved`);

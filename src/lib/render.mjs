@@ -84,7 +84,7 @@ export function readoutRows(f) {
 
 export function readout(ex, f) {
   const rows = readoutRows(f).map((r) => `<div${r.k ? ` data-key="${esc(r.k)}"` : ''}><dt>${esc(r.k ?? (f.kind === 'gap' ? 'reading' : 'value'))}</dt><dd><code class="nt">${esc(r.v)}</code> <small>${esc(r.l)}</small></dd></div>`).join('');
-  return `<p><code class="nt">${esc(ex.shown)}</code> at <code class="nt" data-t>${esc(f.label)}ₜ</code></p><dl>${rows}</dl>`;
+  return `<p><code class="nt">${esc(ex.shown)}</code> at <span class="coordinate"><span data-t>${esc(f.label)}</span><span class="nt">ₜ</span></span></p><dl>${rows}</dl>`;
 }
 
 export function valueText(f) {
@@ -127,10 +127,12 @@ export function instrument(hl, a, ex, { id, rev, caption = null }) {
 <p class="instrument-head"><code>${esc(ex.file)}</code>, read as ${inline(hl, ex.shown)} by the reference reader at <code>${esc(rev.slice(0, 7))}</code></p>
 <div class="instrument-body" style="--x:${xOf(a, f.t).toFixed(4)}">
 ${code(hl, ex.source, { won: f.lines, label: `${ex.file}, the source`, file: ex.file })}
+<div class="observation">
 ${timeline(hl, a, ex, start)}
-</div>
 <div class="scrub" hidden><label for="${id}-t">Move <i>t</i></label> <input type="range" id="${id}-t" min="0" max="${a.frames.length - 1}" step="1" value="${start}" aria-valuetext="${esc(valueText(f))}"> <span class="nt">${esc(fmtNumber(a.axis.min))} to ${esc(fmtNumber(a.axis.max))}</span></div>
 <output class="readout" for="${id}-t" aria-live="off">${readout(ex, f)}</output>
+</div>
+</div>
 ${caption ? `<figcaption>${caption}</figcaption>` : ''}
 <script type="application/json" data-frames>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </figure>`;
@@ -139,5 +141,5 @@ ${caption ? `<figcaption>${caption}</figcaption>` : ''}
 // Terminal output, as the reader printed it.
 export function terminal(commands, output) {
   const cmds = commands.map((c) => `<span class="prompt" aria-hidden="true">$ </span><kbd>${esc(c)}</kbd>`).join('\n');
-  return `<pre class="terminal"><code>${cmds}${output ? `\n<samp>${esc(output)}</samp>` : ''}</code></pre>`;
+  return `<pre class="terminal" tabindex="0"><code>${cmds}${output ? `\n<samp>${esc(output)}</samp>` : ''}</code></pre>`;
 }

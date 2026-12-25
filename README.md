@@ -60,7 +60,7 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - no id is used twice on a page, and every `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` names an id the page has;
 - nothing is loaded from another origin: no CDN, font host or analytics;
 - every character set in code must be in the notation face;
-- a first visit to any one page, with its stylesheet, script and font, must download no more than 64 kB, counting text gzipped and the font as WOFF2.
+- a first visit to any one page, with its stylesheet, script and fonts, must download no more than 64 kB, counting text gzipped and the fonts as WOFF2.
 
 `npm test` then serves `dist/` with a local server that stands in for Cloudflare's static assets, and checks:
 
@@ -70,11 +70,11 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - a folder without its trailing slash redirects to it, and `/_headers` is not served;
 - in the browser, every page has an `h1`, logs no error or warning and has no failed request, and loads the notation face wherever it shows code; every slider changes its reading when moved.
 
-## The notation face
+## Theme and fonts
 
-Code is set in Victor Mono, provisionally. The face is named in one place, `FACE` in [`src/lib/fonts.mjs`](src/lib/fonts.mjs). The build cuts it down to the characters the pages use, writes its `@font-face` rules and sets `--font-notation`, which the stylesheet uses for code. To change the face, put the variable font and its licence in `fonts/` and edit `FACE`. Victor Mono is under the SIL Open Font License 1.1, in [`fonts/OFL-VictorMono.txt`](fonts/OFL-VictorMono.txt), and the licence is published with the site at `/assets/victor-mono-licence.txt`.
+The stylesheet maps the workbench's editorial theme to role-based tokens. Light and dark follow the system colour scheme. The timeline uses line weight and pattern for the scope, winning line, point and gap; only gaps use the meaning colour. When the system requests reduced motion, the cursor jumps directly to its new position and the winning marks crossfade.
 
-The site uses system colours and system fonts for everything else.
+Body text and captions are set in Newsreader (The Newsreader Project Authors), titles and coordinates in Bodoni Moda (The Bodoni Moda Project Authors), and notation in Victor Mono. [`src/lib/fonts.mjs`](src/lib/fonts.mjs) subsets the vendored sources to WOFF2 at build time, using the actual pages to check coverage in the notation face. All three fonts are self-hosted; their SIL Open Font License 1.1 notices are in [`fonts/`](fonts/) and published under `/assets/` alongside the fonts.
 
 ## Highlighting
 
@@ -94,4 +94,4 @@ The build writes a Content-Security-Policy that loads scripts, stylesheets, font
 
 ## License
 
-MIT. Victor Mono is under the SIL Open Font License 1.1. The grammar in `grammar/` is from umayl/vscode-isn, under MIT.
+MIT. Newsreader, Bodoni Moda and Victor Mono are under the SIL Open Font License 1.1. The grammar in `grammar/` is from umayl/vscode-isn, under MIT.

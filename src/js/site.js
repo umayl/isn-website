@@ -37,7 +37,7 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     const f = data.frames[i];
     body.style.setProperty('--x', String(f.x));
     cursor.textContent = `${f.t}ₜ`;
-    out.querySelector('[data-t]').textContent = `${f.t}ₜ`;
+    out.querySelector('[data-t]').textContent = f.t;
     out.querySelector('dl').replaceChildren(...f.rows.map((r) => readoutRow(f, r)));
     for (const l of lines) l.classList.toggle('is-won', f.won.includes(Number(l.dataset.line)));
     for (const r of scopes) r.classList.toggle('is-active', f.e.includes(Number(r.dataset.entry)));

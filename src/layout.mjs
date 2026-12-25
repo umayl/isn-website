@@ -1,4 +1,4 @@
-// The page shell: head, header, main and footer. Neutral structure only.
+// The page shell: head, header, main and footer.
 import { esc } from './lib/render.mjs';
 
 export const ORIGIN = 'https://isn-lang.org';

@@ -30,11 +30,11 @@ export const PROJECTS = [
 ];
 
 export function statusTable() {
-  const rows = PROJECTS.map((p) => `<tr><th scope="row">${p.name}<br><a href="${GITHUB}/${p.repo}">umayl/${p.repo}</a></th><td>${p.what}</td><td>${p.state}</td></tr>`).join('\n');
-  return `<table class="status">
+  const rows = PROJECTS.map((p) => `<tr role="row"><th scope="row" role="rowheader">${p.name}<br><a href="${GITHUB}/${p.repo}">umayl/${p.repo}</a></th><td role="cell">${p.what}</td><td role="cell">${p.state}</td></tr>`).join('\n');
+  return `<table class="status" role="table">
 <caption>The projects and their state</caption>
-<thead><tr><th scope="col">Project</th><th scope="col">What it is</th><th scope="col">State</th></tr></thead>
-<tbody>
+<thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Project</th><th scope="col" role="columnheader">What it is</th><th scope="col" role="columnheader">State</th></tr></thead>
+<tbody role="rowgroup">
 ${rows}
 </tbody>
 </table>`;
