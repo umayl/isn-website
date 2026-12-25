@@ -19,10 +19,10 @@ import { extname, join, normalize, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { walk } from '../src/lib/checks.mjs';
-import { FACE } from '../src/lib/fonts.mjs';
+import { FACE, TEXT_FACES } from '../src/lib/fonts.mjs';
 
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.xml': 'application/xml' };
 const MISSING = ['/no-such-page', '/learn/no-such-page/', '/assets/no-such-file.css'];
 
 if (!existsSync(join(DIST, '404.html'))) {
@@ -131,7 +131,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     const loaded = await page.evaluate(() => [...document.fonts]
       .filter((face) => face.status === 'loaded').map((face) => face.family.replaceAll('"', '')));
-    for (const family of ['Newsreader', 'Bodoni Moda']) {
+    for (const family of TEXT_FACES.map((f) => f.family)) {
       if (!loaded.includes(family)) problems.push(`${path}: ${family} did not load`);
     }
     if (await page.locator('code, pre').count()) {
@@ -147,14 +147,14 @@ try {
       const id = await fig.getAttribute('id');
       const input = fig.locator('.scrub input');
       if (!(await input.isVisible())) { problems.push(`${path}#${id}: the slider is hidden`); continue; }
-      const before = { text: await fig.locator('.readout').innerText(), x: await fig.locator('.instrument-body').evaluate((e) => e.style.getPropertyValue('--x')) };
+      const before = { text: await fig.locator('.readout').innerText(), x: await fig.evaluate((e) => e.style.getPropertyValue('--x')) };
       await input.focus();
       for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
       if (!(await input.evaluate((e) => e.matches(':focus-visible') && getComputedStyle(e).outlineStyle !== 'none'))) {
         problems.push(`${path}#${id}: the slider has no visible keyboard focus`);
       }
       await page.keyboard.press('End');
-      const after = { text: await fig.locator('.readout').innerText(), x: await fig.locator('.instrument-body').evaluate((e) => e.style.getPropertyValue('--x')) };
+      const after = { text: await fig.locator('.readout').innerText(), x: await fig.evaluate((e) => e.style.getPropertyValue('--x')) };
       if (before.text === after.text) problems.push(`${path}#${id}: the reading did not change when t moved`);
       if (before.x === after.x) problems.push(`${path}#${id}: the cursor did not move`);
       if (!(await input.getAttribute('aria-valuetext'))?.startsWith('t = ')) problems.push(`${path}#${id}: no aria-valuetext`);

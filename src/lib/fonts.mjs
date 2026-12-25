@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import subsetFont from 'subset-font';
 
 export const FACE = {
-  family: 'Victor Mono', file: 'VictorMono[wght].ttf', licence: 'OFL-VictorMono.txt', out: 'victor-mono', weight: [400, 600],
+  family: 'Victor Mono', file: 'VictorMono[wght].ttf', licence: 'OFL-VictorMono.txt', out: 'victor-mono', weight: [200, 600],
   // Metrics of a local stand-in, so the swap to the web font barely moves text.
   fallback: { local: ['Consolas', 'Menlo', 'DejaVu Sans Mono', 'Courier New'], upm: 2048, avg: 1229 },
 };
@@ -19,26 +19,34 @@ const licenceFile = (out, file, dir) => ({
   name: `${out}-licence.txt`, data: readFileSync(new URL(file, dir), 'utf8'),
 });
 
-export async function buildEditorialFonts(pages, dir) {
-  const html = pages.join('\n').replace(/<script\b[\s\S]*?<\/script>/g, '');
-  const textOf = (pattern) => [...html.matchAll(pattern)].map(([, text]) => unescape(text.replace(/<[^>]+>/g, ''))).join('');
-  // Bodoni is only used for headings, ordered-list markers and coordinates.
-  // Limit italics to the marked prose, not the diagram elements (also <i>).
-  const display = ` 0123456789-.−${textOf(/<h[1-3]\b[^>]*>(.*?)<\/h[1-3]>/gs)}`;
-  const italic = ` ${textOf(/<(?:i|em)>(.*?)<\/(?:i|em)>/gs)}`;
-  const faces = [
-    { family: 'Newsreader', file: 'Newsreader.ttf', out: 'newsreader', text: `${ASCII}·ÀÇÉàéèêëîïôùûüœ‘’“”–—−`, opsz: 18 },
-    { family: 'Newsreader', file: 'Newsreader-Italic.ttf', out: 'newsreader-italic', text: italic, opsz: 18, style: 'italic' },
-    { family: 'Bodoni Moda', file: 'BodoniModa.ttf', out: 'bodoni-moda', text: display, opsz: 40 },
-  ];
-  return Promise.all(faces.map(async ({ family, file, out, text, opsz, style = 'normal' }) => {
-    const data = await subsetFont(readFileSync(new URL(file, dir)), text, {
-      targetFormat: 'woff2', variationAxes: { opsz, wght: 400 },
-    });
+// The text faces: two static instances of Instrument Sans, one for reading
+// (width 100, weight 400) and one condensed for display (width 82, weight 600),
+// each with a metric-matched local fallback so the swap barely moves text.
+export const TEXT_FACES = [
+  { family: 'Instrument Sans', out: 'instrument-sans', axes: { wdth: 100, wght: 400 }, weight: 400 },
+  { family: 'Instrument Sans Display', out: 'instrument-sans-display', axes: { wdth: 82, wght: 600 }, weight: 600 },
+];
+const TEXT_FILE = 'InstrumentSans.ttf';
+const TEXT_FALLBACK = { local: ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans'], upm: 2048, avg: 904 };
+
+export async function buildTextFonts(pages, dir) {
+  const html = pages.join('\n').replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
+  const src = readFileSync(new URL(TEXT_FILE, dir));
+  const { Blob, Face } = await import('harfbuzzjs');
+  const have = new Set(new Face(new Blob(src), 0).collectUnicodes());
+  const text = [...new Set(`${ASCII}‘’“”–—…•→↗×${unescape(html)}`)].filter((c) => have.has(c.codePointAt(0))).join('');
+  const notice = readFileSync(new URL('OFL-InstrumentSans.txt', dir), 'utf8').split('\n')[0].trim().replace(/\*\//g, '');
+  return Promise.all(TEXT_FACES.map(async ({ family, out, axes, weight }, i) => {
+    const data = await subsetFont(src, text, { targetFormat: 'woff2', variationAxes: axes });
+    const m = metrics(src, { ...TEXT_FALLBACK, avg: TEXT_FALLBACK.avg * (axes.wdth / 100) });
     return {
       name: `${out}.woff2`, data,
-      css: `@font-face{font-family:"${family}";src:url("{{font}}") format("woff2");font-weight:400;font-style:${style};font-display:swap}`,
-      licence: style === 'normal' ? licenceFile(out, `OFL-${file.replace('.ttf', '')}.txt`, dir) : null,
+      css: [
+        `/* ${family}: ${notice}. Licensed under the SIL Open Font License 1.1: instrument-sans-licence.txt */`,
+        `@font-face{font-family:"${family}";src:url("{{font}}") format("woff2");font-weight:${weight};font-style:normal;font-display:swap}`,
+        `@font-face{font-family:"${family} fallback";src:${TEXT_FALLBACK.local.map((l) => `local("${l}")`).join(',')};size-adjust:${m.size};ascent-override:${m.ascent};descent-override:${m.descent};line-gap-override:${m.gap}}`,
+      ].join('\n'),
+      licence: i === 0 ? licenceFile('instrument-sans', 'OFL-InstrumentSans.txt', dir) : null,
     };
   }));
 }

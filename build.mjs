@@ -11,27 +11,30 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { examples } from './src/content/examples.mjs';
 import { statusTable } from './src/content/status.mjs';
-import { GITHUB, shell } from './src/layout.mjs';
-import { PAGE_BUDGET, checkSite, githubAnchors, weights } from './src/lib/checks.mjs';
-import { buildEditorialFonts, buildFont } from './src/lib/fonts.mjs';
+import { GITHUB, ORIGIN, shell } from './src/layout.mjs';
+import { WEIGHT_BACKSTOP, checkSite, githubAnchors, walk, weights } from './src/lib/checks.mjs';
+import { buildFont, buildTextFonts } from './src/lib/fonts.mjs';
 import { createHighlighter } from './src/lib/highlight.mjs';
 import { analyse, fmtNumber } from './src/lib/isn.mjs';
 import { createReader } from './src/lib/reader.mjs';
+import { tokensCss } from './src/lib/tokens.mjs';
 import { verify } from './src/lib/verify.mjs';
 import ecosystem from './src/pages/ecosystem.mjs';
+import changelog from './src/pages/changelog.mjs';
 import home from './src/pages/home.mjs';
+import install from './src/pages/install.mjs';
 import learn from './src/pages/learn.mjs';
 import notFound from './src/pages/notfound.mjs';
+import roadmap from './src/pages/roadmap.mjs';
 import visn from './src/pages/visn.mjs';
-import workbench from './src/pages/workbench.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, 'dist');
-const PAGES = [home, learn, ecosystem, workbench, visn, notFound];
+const PAGES = [home, learn, install, ecosystem, visn, roadmap, changelog, notFound];
 
 const started = Date.now();
 const log = (s) => console.log(s);
@@ -97,6 +100,9 @@ if (wrong.length) stop('Samples that disagree with the reference reader', wrong)
 // 2. Every coordinate on every slider, read ahead of time.
 const a = {};
 await Promise.all(Object.entries(v).filter(([, ex]) => ex.axis && !ex.sameAs).map(async ([id, ex]) => { a[id] = await analyse(reader, ex); }));
+// The request and answer shown under Install, read now so they cannot drift.
+const jsonRequest = { source: v.signal.source, query: v.signal.query, at: '3' };
+const jsonResponse = await reader.read(jsonRequest);
 reader.save();
 
 const hl = await createHighlighter();
@@ -105,11 +111,14 @@ if (hl.provisional) log('grammar/isn.tmLanguage.json is missing: samples are not
 const ctx = {
   hl, v, a, base, rev,
   fmt: fmtNumber,
-  spec: README,
+  spec: `${GITHUB}/isn`,
   readme: (anchor) => `${README}#${anchor}`,
   jsonDoc: `${GITHUB}/isn/blob/main/docs/json.md`,
   roadmap: ROADMAP,
   statusTable,
+  json: { request: jsonRequest, response: jsonResponse },
+  install: `cargo install --locked --git ${GITHUB}/isn --rev ${rev} isn`,
+  visnScene: existsSync(join(ROOT, 'src/content/visn-scene.json')) ? JSON.parse(readFileSync(join(ROOT, 'src/content/visn-scene.json'), 'utf8')) : null,
 };
 
 const pages = PAGES.map((page) => page(ctx));
@@ -124,13 +133,18 @@ const fontDir = new URL('./fonts/', import.meta.url);
 const fontPages = render({ css: '', js: '', font: '' }).map((p) => p.html);
 const font = await buildFont(fontPages, fontDir);
 if (font.missing.length) stop('Characters the notation face cannot draw', font.missing);
-const faces = [font, ...await buildEditorialFonts(fontPages, fontDir)]
+const faces = [font, ...await buildTextFonts(fontPages, fontDir)]
   .map((face) => ({ ...face, filename: named(face.name, face.data) }));
+// The theme comes from one token file shared with the workbench (§78); the
+// motion layer is optional, so the site is complete without it.
+const optional = (rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel), 'utf8') : '');
 const css = [
   ...faces.map((face) => face.css.replace('{{font}}', face.filename)),
+  tokensCss(join(ROOT, 'tokens/theme.json')),
   readFileSync(join(ROOT, 'src/css/site.css'), 'utf8'),
+  optional('src/css/motion.css'),
 ].join('\n');
-const js = readFileSync(join(ROOT, 'src/js/site.js'), 'utf8');
+const js = [readFileSync(join(ROOT, 'src/js/site.js'), 'utf8'), optional('src/js/motion.js')].join('\n');
 const assets = { font: `assets/${faces[0].filename}`, css: `assets/${named('site.css', css)}`, js: `assets/${named('site.js', js)}` };
 
 // 4. Write the site.
@@ -148,6 +162,34 @@ for (const face of faces) {
 write(assets.css, css);
 write(assets.js, js);
 
+// Favicons and social cards, copied as they are.
+const STATIC = join(ROOT, 'static');
+if (existsSync(STATIC)) for (const f of walk(STATIC)) write(relative(STATIC, f), readFileSync(f));
+
+const listed = pages.filter((p) => p.path !== '/404' && !p.noindex);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${listed.map((p) => `<url><loc>${ORIGIN}${base}${p.path.replace(/^\//, '')}</loc></url>`).join('\n')}
+</urlset>
+`);
+write('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}${base}sitemap.xml\n`);
+
+// Read by Cloudflare. Paths are case-sensitive there, so each page also
+// answers in title and upper case; /vision/ was this page's first name, and
+// /workbench/ is kept for the web build of the workbench.
+const redirects = [
+  [`${base}vision`, `${base}roadmap/`, 301], [`${base}vision/`, `${base}roadmap/`, 301],
+  [`${base}workbench`, `${base}roadmap/#workbench`, 302], [`${base}workbench/`, `${base}roadmap/#workbench`, 302],
+];
+for (const p of listed) {
+  const seg = p.path.replace(/^\/|\/$/g, '');
+  if (!seg) continue;
+  const variants = new Set([seg[0].toUpperCase() + seg.slice(1), seg.toUpperCase()]);
+  variants.delete(seg);
+  for (const s of variants) for (const tail of ['', '/']) redirects.push([`${base}${s}${tail}`, `${base}${seg}/`, 301]);
+}
+write('_redirects', `${redirects.map((r) => r.join(' ')).join('\n')}\n`);
+
 // Read by Cloudflare when the assets are deployed, and not served itself.
 // Inline style attributes carry positions on the timelines; the JSON blocks
 // that hold the slider frames are data and never run.
@@ -164,17 +206,24 @@ ${base}*
   Referrer-Policy: strict-origin-when-cross-origin
 `);
 
-// 5. Check what was written.
+// 5. Check what was written. Weight is reported, not budgeted: the gate is
+// Core Web Vitals under Slow 4G in the smoke test. Only an accident (an
+// unsubset font, a raw image) trips the backstop.
 const { problems, pages: built } = checkSite(DIST, { base, docs });
 const pageWeights = weights(DIST, built);
 for (const w of pageWeights) {
-  if (w.total > PAGE_BUDGET) problems.push(`${w.page}: a first visit downloads ${(w.total / 1024).toFixed(1)} kB, over the budget of ${PAGE_BUDGET / 1024} kB`);
+  if (w.total > WEIGHT_BACKSTOP) problems.push(`${w.page}: a first visit downloads ${(w.total / 1024).toFixed(1)} kB, over the ${WEIGHT_BACKSTOP / 1024} kB backstop; is a font unsubset or an image uncompressed?`);
 }
 if (problems.length) stop('Problems in the built site', problems);
 
+const WEIGHTS = join(ROOT, '.cache', 'weights.json');
+const last = existsSync(WEIGHTS) ? JSON.parse(readFileSync(WEIGHTS, 'utf8')) : {};
 const kb = (n) => `${(n / 1024).toFixed(1)} kB`.padStart(9);
-log(`\n${'page'.padEnd(24)}${'html'.padStart(9)}${'css+js'.padStart(9)}${'font'.padStart(9)}${'total'.padStart(9)}  (gzip; font as woff2; budget ${PAGE_BUDGET / 1024} kB)`);
-for (const w of pageWeights) log(`${w.page.padEnd(24)}${kb(w.html)}${kb(w.assets)}${kb(w.fonts)}${kb(w.total)}`);
+const delta = (w) => (last[w.page] === undefined ? '      new' : `${w.total >= last[w.page] ? '+' : '−'}${(Math.abs(w.total - last[w.page]) / 1024).toFixed(1)} kB`.padStart(10));
+log(`\n${'page'.padEnd(24)}${'html'.padStart(9)}${'css+js'.padStart(9)}${'font'.padStart(9)}${'total'.padStart(9)}${'change'.padStart(10)}  (gzip; font as woff2; informational)`);
+for (const w of pageWeights) log(`${w.page.padEnd(24)}${kb(w.html)}${kb(w.assets)}${kb(w.fonts)}${kb(w.total)}${delta(w)}`);
+mkdirSync(dirname(WEIGHTS), { recursive: true });
+writeFileSync(WEIGHTS, JSON.stringify(Object.fromEntries(pageWeights.map((w) => [w.page, w.total]))));
 const s = reader.stats;
 log(`\n${Object.keys(v).length} samples verified with the reader at ${rev.slice(0, 7)}; ${s.requests} readings (${s.spawned} run, ${s.cached} cached).`);
 const grammarRev = existsSync(join(ROOT, 'grammar', 'SOURCE')) ? readFileSync(join(ROOT, 'grammar', 'SOURCE'), 'utf8').match(/\b[0-9a-f]{40}\b/)?.[0] : null;

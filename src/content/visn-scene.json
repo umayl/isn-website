@@ -1,0 +1,132 @@
+{
+  "visn": "859d62a",
+  "source": "height() {\n    [0ₜ ⇒ 5ₜ] : 10 - t,\n}\n\nmint: { r: 0.6, g: 1, b: 0.8 }\nred: { r: 1, g: 0, b: 0 }\n\nball_view(xₜ) {\n    [⇒] : {\n        mark: dot,\n        y: height(t),\n        fill: mint,\n    },\n    [xₜ + 2ₜ] : {\n        fill: red,\n    },\n}\n",
+  "query": "ball_view(0_t)",
+  "frames": [
+    {
+      "at": "0",
+      "dimensions": [
+        "y"
+      ],
+      "marks": [
+        {
+          "mark": "dot",
+          "line": 10,
+          "y": {
+            "key": "10",
+            "float": 10,
+            "line": 11
+          },
+          "x": "absent",
+          "size": "absent",
+          "fill": {
+            "r": 0.6,
+            "g": 1,
+            "b": 0.8,
+            "line": 12
+          }
+        }
+      ]
+    },
+    {
+      "at": "1",
+      "dimensions": [
+        "y"
+      ],
+      "marks": [
+        {
+          "mark": "dot",
+          "line": 10,
+          "y": {
+            "key": "9",
+            "float": 9,
+            "line": 11
+          },
+          "x": "absent",
+          "size": "absent",
+          "fill": {
+            "r": 0.6,
+            "g": 1,
+            "b": 0.8,
+            "line": 12
+          }
+        }
+      ]
+    },
+    {
+      "at": "2",
+      "dimensions": [
+        "y"
+      ],
+      "marks": [
+        {
+          "mark": "dot",
+          "line": 10,
+          "y": {
+            "key": "8",
+            "float": 8,
+            "line": 11
+          },
+          "x": "absent",
+          "size": "absent",
+          "fill": {
+            "r": 1,
+            "g": 0,
+            "b": 0,
+            "line": 15
+          }
+        }
+      ]
+    },
+    {
+      "at": "3",
+      "dimensions": [
+        "y"
+      ],
+      "marks": [
+        {
+          "mark": "dot",
+          "line": 10,
+          "y": {
+            "key": "7",
+            "float": 7,
+            "line": 11
+          },
+          "x": "absent",
+          "size": "absent",
+          "fill": {
+            "r": 0.6,
+            "g": 1,
+            "b": 0.8,
+            "line": 12
+          }
+        }
+      ]
+    },
+    {
+      "at": "4",
+      "dimensions": [
+        "y"
+      ],
+      "marks": [
+        {
+          "mark": "dot",
+          "line": 10,
+          "y": {
+            "key": "6",
+            "float": 6,
+            "line": 11
+          },
+          "x": "absent",
+          "size": "absent",
+          "fill": {
+            "r": 0.6,
+            "g": 1,
+            "b": 0.8,
+            "line": 12
+          }
+        }
+      ]
+    }
+  ]
+}

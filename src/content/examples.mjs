@@ -28,7 +28,7 @@ const signal = `signal() {
 export const examples = {
   ball: {
     file: 'ball.isn', source: ball, stream: 'ball', query: 'ball(0_t)', shown: 'ball(0ₜ)',
-    axis: { min: -1, max: 5, den: 10 }, start: '2', readme: 'i-a-first-stream',
+    axis: { min: -1, max: 5, den: 10 }, start: '2', readme: 'i-a-first-stream', instants: { 2: 'impact' },
     readings: [
       { at: '-1', display: 'no value' },
       { at: '0', display: '{ velocity: falling }', lines: { velocity: 3 } },
@@ -42,7 +42,7 @@ export const examples = {
   },
   signal: {
     file: 'signal.isn', source: signal, stream: 'signal', query: 'signal', shown: 'signal',
-    axis: { min: -1, max: 7, den: 4 }, start: '3', readme: 'iib-streams-and-scopes',
+    axis: { min: -1, max: 7, den: 4 }, start: '3', readme: 'iib-streams-and-scopes', instants: { 3: 'the point scope' },
     readings: [
       { at: '-1', display: '0', lines: { _: 2 } },
       { at: '0', display: '1', lines: { _: 3 } },
@@ -166,7 +166,7 @@ ball_view(xₜ) {
     },
 }
 `,
-    axis: { min: 0, max: 4, den: 4 }, start: '2', readme: 'xib-visn',
+    axis: { min: 0, max: 4, den: 4 }, start: '2', readme: 'xib-visn', instants: { 2: 'impact' },
     readings: [
       { at: '1', display: '{ mark: dot, y: height(1), fill: { r: 0.6, g: 1, b: 0.8 } }', lines: { fill: 8 } },
       { at: '2', display: '{ mark: dot, y: height(2), fill: { r: 1, g: 0, b: 0 } }', lines: { fill: 11, mark: 6, y: 7 } },

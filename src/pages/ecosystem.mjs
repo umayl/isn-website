@@ -1,50 +1,77 @@
 import { nt } from '../lib/render.mjs';
 
+const ext = '<span class="ext" aria-hidden="true">↗</span>';
+const list = (kind, items) => `<p class="state-head">${kind === 'built' ? 'Built' : 'Planned'}</p>
+<ul class="state-list ${kind}">${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+
+// The hub: one section per project, each with what is built and what is
+// planned. The status table and the evidence live on /roadmap/.
 export default function ecosystem(c) {
   const gh = (repo) => `https://github.com/umayl/${repo}`;
+  const project = (id, name, repo, lede, built, planned, more = '') => `<section class="section project" aria-labelledby="${id}">
+<p class="kicker"><a href="${gh(repo)}">umayl/${repo}${ext}</a></p>
+<h2 id="${id}">${name}</h2>
+<p class="lede">${lede}</p>
+<div class="lists">
+<div>${list('built', built)}</div>
+<div>${list('planned', planned)}</div>
+</div>
+${more}
+</section>`;
   return {
     path: '/ecosystem/',
     title: 'Ecosystem',
-    description: 'The projects built on ISN: the specification and reference reader, VISN, the workbench and the editor extension, and what state each is in.',
+    description: 'The projects built on ISN: the specification and reference reader, VISN, the editor extension and the planned workbench.',
     body: `
-<h1>The ecosystem</h1>
-<p>ISN is the base of four repositories and this site, and each depends only on the ones before it. Because every reading is a choice of winner, questions about a program are questions about winners, and the projects built on it ask them of the same core. The <a href="${c.roadmap}">roadmap</a> lists every task and ticks one only when it is implemented and a test reproduces it.</p>
+<header class="page-head">
+<p class="kicker">Ecosystem</p>
+<h1>One core, and what is built on it</h1>
+<p class="lede">ISN is the base of four repositories and this site, and each depends only on the ones before it. Every reading is a choice of winner, so questions about a program are questions about winners, and each project asks them of the same core.</p>
+<p><a href="${base(c)}roadmap/#status">The status of every project</a> and <a href="${base(c)}roadmap/#evidence">the harder demonstrations</a> are on the roadmap.</p>
+</header>
 
-${c.statusTable()}
+${project('isn', 'The reader', 'isn', 'The specification, its grammar in W3C EBNF, and the reference implementation: a Rust library and the command ' + nt('isn') + '. The README is the specification.', [
+    `the grammar, in ${nt('isn.ebnf')}`,
+    'the reader, which gives every reading with its <em>provenance</em>: the line that supplied each value',
+    `${nt('isn check FILE')}, which prints every error found before a read, each with its line and, where one exists, a fix`,
+    `${nt('isn json')}, the boundary for other programs (<a href="${c.jsonDoc}">the JSON interface${ext}</a>). This site reads every sample through it.`,
+  ], [
+    'warnings, hints and info',
+    'the queries, such as tracing a reading back through its dependencies',
+    'a formatter, and a standard library written in ISN',
+    'benchmarks; until they exist, the project makes no claim about speed',
+    'proofs in Lean',
+  ], `<p><a href="${c.base}install/">Install the reader</a></p>`)}
 
-<section aria-labelledby="isn">
-<h2 id="isn">ISN: <a href="${gh('isn')}">umayl/isn</a></h2>
-<p>The specification, its grammar in W3C EBNF, and the reference implementation: a Rust library and the ${nt('isn')} command. The README is the specification.</p>
-<p>Built:</p>
-<ul>
-<li>the grammar, in ${nt('isn.ebnf')};</li>
-<li>the reader, which gives every reading with its provenance;</li>
-<li>${nt('isn check FILE')}, which prints every error found before a read, each with its line and, where one exists, a fix;</li>
-<li>${nt('isn json')}, the boundary for hosts (<a href="${c.jsonDoc}">documented here</a>). This site reads every sample through it; the workbench is planned to, and the editor extension to reach the same boundary through ${nt('isn lsp')}.</li>
-</ul>
-<p>Three harder demonstrations run as tests. The two-counter construction of <a href="${c.readme('viiii-two-counters')}">VIII.I</a> runs a machine that halts after 10 steps, and one that never halts: it matches a direct simulation for 100 steps, and a search for its halting step ends unfinished when the budget runs out, never with a wrong answer. The Collatz stream reaches 1 from every start from 1 to 1000; the longest, from 871, takes 178 steps, and beyond 1000 the answer is unproven. Monitors for the 13 requirements of the finite-state-machine case study in NASA’s FRET agree with the past-time formulas FRET generates for them, checked in the three ways <a href="${c.readme('vh-requirement-monitors')}">V.H</a> describes.</p>
-<p>Planned and not built yet: warnings, hints and info; the queries, such as tracing a reading back through its dependencies; a formatter; a standard library written in ISN; benchmarks; and proofs in Lean. Until benchmarks exist, the project makes no claim about speed.</p>
-</section>
+${project('visn', 'VISN', 'visn', `A view is an ISN stream whose keys are visual, so VISN adds a vocabulary, not syntax.`, [
+    'the vocabulary of keys and marks, tested on every example in its documentation',
+    `${nt('visn scene')}, which reads a view at a coordinate and writes a scene that a renderer draws without knowing ISN`,
+  ], [
+    'edits on the drawing that flow back to the text',
+    'the built-in views Lanes and Orbit',
+    'drags that write back through known inverses',
+  ], `<p><a href="${c.base}visn/">What VISN adds, with a scene it drew</a></p>`)}
 
-<section aria-labelledby="visn">
-<h2 id="visn">VISN: <a href="${gh('visn')}">umayl/visn</a></h2>
-<p>A view is an ISN stream whose keys are visual, and VISN adds a vocabulary, not syntax. Built, and tested on every example in its documentation: the vocabulary of keys and marks, and ${nt('visn scene')}, which reads a view at a coordinate and writes a scene that a renderer draws without knowing ISN. Planned: edits on the drawing that flow back to the text, the built-in views Lanes and Orbit, and drags that write back through known inverses. <a href="${c.base}visn/">What VISN adds</a>.</p>
-</section>
+${project('vscode', 'Editor support', 'vscode-isn', 'An extension for Visual Studio Code. This site highlights samples with the same grammar, copied from a commit of umayl/vscode-isn.', [
+    'the TextMate grammar, which highlights both spellings; its tests run it over every program in the README',
+  ], [
+    'semantic tokens and hovers from the core, through its JSON boundary',
+    `${nt('isn lsp')}, which will only translate the Language Server Protocol to that boundary, so every squiggle and hover comes from the Rust core and an editor shows exactly what ${nt('isn check')} prints`,
+  ], `<p>A grammar sees only tokens, so it cannot tell a free name from an input where they are used, or report an error. <a href="${c.base}install/#editor">Install the extension</a></p>`)}
 
-<section aria-labelledby="workbench">
-<h2 id="workbench">The workbench: <a href="${gh('isn-workbench')}">umayl/isn-workbench</a></h2>
-<p>Planned. A Flutter application for desktop and the web over the Rust core: an editor and inspector on which you will scrub along the axis, see which line won each value, and revisit a persistent trail of choices. Its web build is planned for this site, at <a href="${c.base}workbench/">/workbench</a>.</p>
-</section>
+${project('workbench', 'The workbench <span class="badge">planned</span>', 'isn-workbench', 'A Flutter application for desktop and the web over the Rust core: scrub along the axis, see which line won each value, and revisit a trail of choices.', [
+    'nothing released yet',
+  ], [
+    'the editor and inspector, and a web build on this site',
+  ], `<p><a href="${c.base}roadmap/#workbench">The workbench plan</a></p>`)}
 
-<section aria-labelledby="vscode">
-<h2 id="vscode">Editor support: <a href="${gh('vscode-isn')}">umayl/vscode-isn</a></h2>
-<p>An extension for Visual Studio Code. Its TextMate grammar is built: it highlights both spellings, and its tests run it over every program in the README. This site highlights samples with the same grammar, copied from a commit of umayl/vscode-isn. A grammar sees only tokens, so it cannot tell a free name from an input where they are used, or report an error. The rest comes next and is not built yet: semantic tokens and hovers will go into the core’s JSON boundary, which the workbench’s editor will use too, and ${nt('isn lsp')} will only translate the Language Server Protocol to that boundary. Every squiggle and hover will come from the Rust core, so an editor shows exactly what ${nt('isn check')} prints.</p>
-</section>
-
-<section aria-labelledby="site">
-<h2 id="site">This site: <a href="${gh('isn-website')}">umayl/isn-website</a></h2>
+<section class="section project" aria-labelledby="site">
+<p class="kicker"><a href="${gh('isn-website')}">umayl/isn-website${ext}</a></p>
+<h2 id="site">This site</h2>
 <p>Static pages, built ahead of time. The build sends every sample to the reference reader at revision <code>${c.rev.slice(0, 7)}</code> and stops if a sample that should read fails, if one that should fail does not, if any reading on these pages differs from the reader's, or if a link into the specification names a section it does not have. The sliders show readings taken at build time; nothing on this site evaluates ISN in the browser.</p>
 </section>
 `,
   };
 }
+
+const base = (c) => c.base;

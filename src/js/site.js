@@ -1,7 +1,9 @@
-// Scrubbers. Every frame was read by the reference reader when the site was
-// built; moving the slider only shows them. Without this script, each
-// instrument shows the reading at its starting coordinate, and the slider
-// stays hidden.
+// Behaviour for isn-lang.org. Every page is complete without this script:
+// each instrument shows its reading at one coordinate, commands can be
+// selected and copied by hand, and the menus are native popovers. Every
+// reading shown here was taken by the reference reader at build time.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const coarse = matchMedia('(pointer: coarse)');
 
 function valueText(f) {
   const rows = f.rows.map((r) => `${r.k ? `${r.k} ` : ''}${r.v}${r.l ? `, ${r.l}` : ''}`).join('; ');
@@ -24,27 +26,251 @@ function readoutRow(f, r) {
   return div;
 }
 
+// Where each instrument stands is kept in the history entry, so Back returns
+// to the same t even when the page is not restored from the cache (§79).
+const saved = () => (history.state && typeof history.state === 'object' ? history.state : {});
+const remember = (id, i) => {
+  try { history.replaceState({ ...saved(), [`t:${id}`]: i }, ''); } catch { /* history unavailable */ }
+};
+
+// A label that does not fit its segment is hidden; the title still names it.
+function fitLabels(root) {
+  for (const seg of root.querySelectorAll('.seg:not(.point)')) {
+    const span = seg.firstElementChild;
+    if (span) seg.classList.toggle('is-clipped', span.scrollWidth > seg.clientWidth + 1);
+  }
+}
+
+// Code and terminals scroll in their own box only when they must; only then
+// are they a named, focusable region, with an edge that shows there is more.
+function fitScroller(el) {
+  const over = el.scrollWidth > el.clientWidth + 1;
+  el.classList.toggle('is-scrollable', over);
+  if (over) {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'region');
+    if (el.dataset.label) el.setAttribute('aria-label', el.dataset.label);
+  } else {
+    el.removeAttribute('tabindex');
+    el.removeAttribute('role');
+    el.removeAttribute('aria-label');
+  }
+}
+
+const sized = 'ResizeObserver' in window ? new ResizeObserver((entries) => {
+  for (const en of entries) {
+    const el = en.target;
+    if (el.matches('pre')) fitScroller(el);
+    else fitLabels(el);
+  }
+}) : null;
+for (const el of document.querySelectorAll('pre.code, pre.terminal, .table-scroll')) {
+  if (el.matches('pre')) { fitScroller(el); sized?.observe(el); }
+}
+
 for (const fig of document.querySelectorAll('[data-instrument]')) {
   const data = JSON.parse(fig.querySelector('script[data-frames]').textContent);
+  const n = data.frames.length;
   const input = fig.querySelector('.scrub input');
-  const body = fig.querySelector('.instrument-body');
+  const chart = fig.querySelector('.chart');
+  const overlay = fig.querySelector('.overlay');
   const out = fig.querySelector('.readout');
   const cursor = fig.querySelector('.cursor b');
   const lines = [...fig.querySelectorAll('.code .ln')];
   const scopes = [...fig.querySelectorAll('.scopes .row')];
+  const play = fig.querySelector('[data-play]');
+  // Frames that read differently from the one before: where "Next change" stops.
+  const sig = data.frames.map((f) => JSON.stringify([f.rows, f.won, f.gap]));
+  const changes = sig.map((s, i) => i > 0 && s !== sig[i - 1]);
 
-  const show = (i) => {
+  let at = -1;
+  const show = (i, { user = false } = {}) => {
+    i = Math.max(0, Math.min(n - 1, i));
+    const moved = i !== at;
+    at = i;
     const f = data.frames[i];
-    body.style.setProperty('--x', String(f.x));
+    if (String(i) !== input.value) input.value = String(i);
+    fig.style.setProperty('--x', String(f.x));
     cursor.textContent = `${f.t}ₜ`;
     out.querySelector('[data-t]').textContent = f.t;
     out.querySelector('dl').replaceChildren(...f.rows.map((r) => readoutRow(f, r)));
     for (const l of lines) l.classList.toggle('is-won', f.won.includes(Number(l.dataset.line)));
     for (const r of scopes) r.classList.toggle('is-active', f.e.includes(Number(r.dataset.entry)));
+    fig.toggleAttribute('data-gap', f.gap);
     input.setAttribute('aria-valuetext', valueText(f));
+    if ((user === true || user === 'input') && moved) remember(fig.id, i);
+    // Tells listeners (motion.js) that the reading changed, as a slider would.
+    if (moved && user !== 'input' && user !== 'init') fig.dispatchEvent(new Event('input', { bubbles: true }));
   };
 
-  input.addEventListener('input', () => show(Number(input.value)));
-  input.value = String(data.start);
+  input.addEventListener('input', () => { stop(); show(Number(input.value), { user: 'input' }); });
+
+  // The chart is the control too, on the same mapping as the slider: a press
+  // with a mouse or pen sets t at once; a finger sets it with a tap or a
+  // sideways drag, so a vertical swipe still scrolls the page. Near an
+  // instant, t snaps to it: an instant is too narrow to hit by hand.
+  const indexAt = (clientX) => {
+    const r = overlay.getBoundingClientRect();
+    const px = Math.max(0, Math.min(r.width, clientX - r.left));
+    for (const m of data.instants) if (Math.abs(m.x * r.width - px) <= (coarse.matches ? 14 : 8)) return m.i;
+    return Math.round((px / r.width) * (n - 1));
+  };
+  let drag = null;
+  chart.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    stop();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', live: e.pointerType !== 'touch' };
+    if (drag.live) {
+      chart.setPointerCapture(e.pointerId);
+      fig.setAttribute('data-dragging', '');
+      show(indexAt(e.clientX), { user: true });
+    }
+  });
+  chart.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.live) {
+      const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+      if (dy > 8 && dy > dx) { drag = null; return; }
+      if (dx > 6) { drag.live = true; fig.setAttribute('data-dragging', ''); }
+    }
+    if (drag.live) show(indexAt(e.clientX), { user: true });
+  });
+  const end = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (e.type === 'pointerup' && drag.touch && !drag.live) show(indexAt(e.clientX), { user: true });
+    drag = null;
+    fig.removeAttribute('data-dragging');
+  };
+  chart.addEventListener('pointerup', end);
+  chart.addEventListener('pointercancel', end);
+
+  // Steps, the next change, and the named instants.
+  const controls = fig.querySelector('.controls');
+  controls.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b === play) return;
+    stop();
+    if (b.dataset.step) show(at + Number(b.dataset.step), { user: true });
+    else if (b.hasAttribute('data-next')) {
+      let i = changes.indexOf(true, at + 1);
+      if (i < 0) i = changes.indexOf(true);
+      show(i < 0 ? 0 : i, { user: true });
+    } else if (b.dataset.jump) show(Number(b.dataset.jump), { user: true });
+  });
+
+  // The hero plays its stream: t advances at a steady 0.9 per second and
+  // holds briefly on each instant, so the impact can be read. It stops for
+  // good when anyone takes hold of t, and never starts under reduced motion.
+  let timer = 0, held = false, playing = false;
+  const perStep = data.frames.length > 1 ? 1000 / (0.9 / Math.abs(Number(data.frames[1].t.replace('−', '-')) - Number(data.frames[0].t.replace('−', '-')))) : 1000;
+  const isInstant = (i) => data.instants.some((m) => m.i === i);
+  const label = () => {
+    if (!play) return;
+    play.setAttribute('aria-pressed', String(playing));
+    play.querySelector('.play-label').textContent = playing ? 'Pause t' : 'Play t';
+    fig.toggleAttribute('data-playing', playing);
+  };
+  const tick = () => {
+    timer = 0;
+    if (!playing) return;
+    if (held) { timer = setTimeout(tick, perStep); return; }
+    show(at >= n - 1 ? 0 : at + 1);
+    timer = setTimeout(tick, isInstant(at) ? 600 + perStep : perStep);
+  };
+  function start() {
+    if (!play || playing) return;
+    playing = true;
+    label();
+    if (!timer) timer = setTimeout(tick, perStep);
+  }
+  function stop() {
+    if (!playing) return;
+    playing = false;
+    clearTimeout(timer);
+    timer = 0;
+    label();
+  }
+  if (play) {
+    play.addEventListener('click', () => (playing ? stop() : start()));
+    // Pointing at or focusing the stream holds it, without stopping it.
+    const hold = (on) => { held = on; };
+    fig.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hold(true); });
+    fig.addEventListener('pointerleave', () => hold(false));
+    fig.addEventListener('focusin', (e) => { if (e.target !== play) hold(true); });
+    fig.addEventListener('focusout', () => hold(false));
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([en]) => { if (!en.isIntersecting) stop(); }).observe(fig);
+    }
+  }
+
+  // Back and Forward: a page restored from the cache keeps the slider's
+  // value, and a page loaded again finds its t in the history entry.
+  const restore = () => {
+    const kept = saved()[`t:${fig.id}`];
+    show(Number.isInteger(kept) ? kept : Number(input.value), { user: 'init' });
+  };
+  addEventListener('pageshow', (e) => { if (e.persisted) { stop(); restore(); } });
+  const kept = saved()[`t:${fig.id}`];
+  show(Number.isInteger(kept) ? kept : Number(input.value), { user: 'init' });
   fig.querySelector('.scrub').hidden = false;
+  controls.hidden = false;
+  fitLabels(fig);
+  sized?.observe(chart);
+  if (play && !Number.isInteger(kept) && !reduced.matches) start();
+  else label();
+}
+
+// Copy buttons. The text stays on the page to select by hand.
+for (const b of document.querySelectorAll('button[data-copy]')) {
+  b.hidden = false;
+  const text = b.textContent;
+  b.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      b.textContent = 'Copied';
+    } catch {
+      b.textContent = 'Select and copy';
+    }
+    setTimeout(() => { b.textContent = text; }, 1600);
+  });
+}
+
+// Menus are native popovers; the script places the ecosystem menu under its
+// button and reports whether each one is open.
+for (const panel of document.querySelectorAll('[popover]')) {
+  const button = document.querySelector(`[popovertarget="${panel.id}"]`);
+  if (!button) continue;
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-controls', panel.id);
+  panel.addEventListener('toggle', (e) => {
+    const open = e.newState === 'open';
+    button.setAttribute('aria-expanded', String(open));
+    if (open && panel.classList.contains('menu-panel')) {
+      const r = button.closest('li').getBoundingClientRect();
+      panel.style.setProperty('--menu-top', `${Math.round(r.bottom + 6)}px`);
+      panel.style.setProperty('--menu-left', `${Math.round(Math.min(r.left, innerWidth - panel.offsetWidth - 16))}px`);
+    }
+  });
+}
+
+// Learn: the step in view is marked in the tracker.
+const tracker = document.querySelector('[data-tracker]');
+if (tracker && 'IntersectionObserver' in window) {
+  const links = new Map([...tracker.querySelectorAll('a[href^="#"]')].map((a) => [a.getAttribute('href').slice(1), a]));
+  const count = tracker.querySelector('[data-step-now]');
+  const steps = [...links.keys()].map((id) => document.getElementById(id)?.closest('section')).filter(Boolean);
+  const seen = new Map();
+  const mark = () => {
+    let best = null;
+    for (const s of steps) if (seen.get(s) && (!best || s.getBoundingClientRect().top < best.getBoundingClientRect().top)) best = s;
+    if (!best) return;
+    const id = best.getAttribute('aria-labelledby');
+    links.forEach((a, key) => (key === id ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')));
+    if (count) count.textContent = String(steps.indexOf(best) + 1);
+  };
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) seen.set(en.target, en.isIntersecting);
+    mark();
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  for (const s of steps) io.observe(s);
 }

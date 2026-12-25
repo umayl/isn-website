@@ -93,8 +93,9 @@ export function checkSite(dist, { base, docs = [] }) {
   return { problems, pages };
 }
 
-// What a first visit to any one page may download, gzipped, fonts included.
-export const PAGE_BUDGET = 64 * 1024;
+// Not a budget: a backstop for accidents such as an unsubset font or a raw
+// image. Speed is gated by Core Web Vitals in the smoke test.
+export const WEIGHT_BACKSTOP = 512 * 1024;
 
 // What a first visit to each page downloads, gzipped.
 export function weights(dist, pages) {

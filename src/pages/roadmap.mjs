@@ -1,0 +1,205 @@
+import {
+  PROPERTIES, TIERS, chapters, coda, evidence, evidenceBacking, evidenceTests, hero, horizon, limits, limitsSource,
+  mailto, mission, next, now, principles, problem, questions, readmeAt, roadmapAt, scale, support, workbench,
+} from '../content/roadmap.mjs';
+import { PROJECTS } from '../content/status.mjs';
+import { esc, nt } from '../lib/render.mjs';
+
+// Text from the content modules is escaped; `code` spans become notation.
+const rich = (s) => String(s ?? '').split('`').map((part, i) => (i % 2 ? nt(part) : esc(part))).join('');
+const link = (href, text) => `<a href="${esc(href)}">${rich(text)}</a>`;
+const tier = (id) => `<span class="tier tier-${id}">${esc(TIERS[id].label)}</span>`;
+
+function chapter(id, inner) {
+  const ch = chapters.find((c) => c.id === id);
+  return `<section class="chapter section" id="${ch.id}-chapter" aria-labelledby="${ch.id}">
+<div class="rule" aria-hidden="true"><span class="numeral">${esc(ch.number)}</span><i class="ticks"></i></div>
+<p class="kicker">${esc(ch.kicker)}</p>
+<h2 id="${ch.id}">${rich(ch.title)}</h2>
+<p class="lede">${rich(ch.lede)}</p>
+${(ch.body ?? []).map((p) => `<p>${rich(p)}</p>`).join('\n')}
+${inner}
+</section>`;
+}
+
+// The three tiers on one axis: Now as closed blocks, Next as outlines whose
+// end is still open, Horizon as a band that runs off the page. Each block is
+// one item below, and links to it.
+const tierAxis = () => {
+  const blocks = (id, items, label) => items.map((item) => `<li><a class="blk" href="#${id}-${esc(item.id)}"><span class="vh">${esc(TIERS[id].label)}: </span>${esc(label(item))}</a></li>`).join('');
+  return `<figure class="tier-axis">
+<ol class="tier-band">
+<li class="tier-group" data-tier="now"><p class="tier-name">${esc(TIERS.now.label)} <span>${now.length} built and tested</span></p><ol class="tier-blocks">${blocks('now', now, (i) => i.title)}</ol></li>
+<li class="tier-group" data-tier="next"><p class="tier-name">${esc(TIERS.next.label)} <span>${next.length} planned</span></p><ol class="tier-blocks">${blocks('next', next, (i) => i.title)}</ol></li>
+<li class="tier-group" data-tier="horizon"><p class="tier-name">${esc(TIERS.horizon.label)} <span>${horizon.length} imagined</span></p><ol class="tier-blocks">${blocks('horizon', horizon, (i) => i.title)}</ol></li>
+</ol>
+<figcaption>Every item on this page, on one axis from built to imagined. Each block links to its item.</figcaption>
+</figure>`;
+};
+
+const nowItems = () => `<ol class="items items-now">
+${now.map((item) => {
+  const row = PROJECTS.find((p) => p.name === item.status);
+  return `<li id="now-${item.id}">
+${tier('now')}
+<h3>${rich(item.title)}</h3>
+<p>${rich(item.text)}</p>
+<details>
+<summary>Backed by ${item.backing.length} roadmap ${item.backing.length === 1 ? 'tick' : 'ticks'}</summary>
+<ul>
+${item.backing.map((b) => `<li>${link(roadmapAt(b.anchor), `ROADMAP ${b.section}`)}: ${rich(b.tick)}</li>`).join('\n')}
+</ul>
+${row ? `<p>Status table: ${esc(row.name)}, <a href="https://github.com/umayl/${esc(row.repo)}">umayl/${esc(row.repo)}</a>.</p>` : ''}
+</details>
+</li>`;
+}).join('\n')}
+</ol>`;
+
+const nextItems = () => `<ol class="items items-next">
+${next.map((item) => `<li id="next-${item.id}">
+${tier('next')}
+<h3>${rich(item.title)}</h3>
+<p>${rich(item.text)}</p>
+${item.progress ? `<p class="progress"><strong>Under way:</strong> ${rich(item.progress)}</p>` : ''}
+<p class="source">Roadmap: ${item.roadmap.map((r) => link(roadmapAt(r.anchor), r.label)).join(', ')}</p>
+</li>`).join('\n')}
+</ol>`;
+
+const properties = () => `<dl class="properties">
+${Object.entries(PROPERTIES).map(([id, p]) => `<div id="property-${id}">
+<dt>${rich(p.name)} ${tier(p.tier)}</dt>
+<dd>${rich(p.text)} ${p.backing.map((b) => link(b.href, b.label)).join(', ')}</dd>
+</div>`).join('\n')}
+</dl>`;
+
+const horizonItems = () => `<h3 class="sub">The properties it rests on</h3>
+${properties()}
+<ol class="items items-horizon">
+${horizon.map((h) => `<li id="horizon-${h.id}">
+<article>
+${tier('horizon')}
+<p class="domain">${rich(h.domain)}</p>
+<h3>${rich(h.title)}</h3>
+<p>${rich(h.faces)}</p>
+<p>${rich(h.how)}</p>
+<p class="rests-on">Rests on: ${h.properties.map((id) => `<a href="#property-${id}">${rich(PROPERTIES[id].name)}</a>`).join(', ')}</p>
+<p class="first-step">First step: ${h.firstStep.map((r) => link(roadmapAt(r.anchor), `ROADMAP ${r.label}`)).join(', ')}</p>
+<details>
+<summary>Still unresolved</summary>
+<ul>
+${h.unresolved.map((u) => `<li>${rich(u)}</li>`).join('\n')}
+</ul>
+</details>
+</article>
+</li>`).join('\n')}
+</ol>`;
+
+const scaleItems = () => `<ol class="rungs">
+${scale.rungs.map((r) => `<li data-tier="${esc(r.tier)}">${tier(r.tier)} <strong>${rich(r.size)}</strong>. ${rich(r.text)}</li>`).join('\n')}
+</ol>
+<p class="caveat">${rich(scale.caveat)} ${link(roadmapAt('ii-benchmarks'), 'ROADMAP II, Benchmarks')}.</p>`;
+
+const limitItems = () => `<ul class="limits">
+${limits.map((l) => `<li>${rich(l)}</li>`).join('\n')}
+</ul>
+<p class="source">The full list: ${link(readmeAt(limitsSource.anchor), limitsSource.label)}.</p>`;
+
+const principleItems = () => `<ol class="principles">
+${principles.map((p) => `<li><h3>${rich(p.title)}</h3><p>${rich(p.text)}</p></li>`).join('\n')}
+</ol>`;
+
+const supportItems = () => {
+  const { contact } = support;
+  return `${support.why.map((p) => `<p>${rich(p)}</p>`).join('\n')}
+<div class="contact">
+<h3 id="get-in-touch">${rich(contact.label)}</h3>
+<p>${rich(contact.text)}</p>
+<p><a class="button" href="${esc(`mailto:${contact.email}`)}">${rich(contact.label)}</a></p>
+<div class="address"><code>${esc(contact.email)}</code><button type="button" class="copy" data-copy="${esc(contact.email)}" hidden>Copy address</button></div>
+<p class="topics-head">Or write with the subject filled in:</p>
+<ul class="topics">
+${contact.topics.map((t) => `<li><a href="${esc(mailto(t))}">${esc(t)}</a></li>`).join('\n')}
+</ul>
+</div>
+${support.sponsorUrl ? `<p class="sponsor"><a href="${esc(support.sponsorUrl)}">Sponsor the work</a></p>` : ''}
+<h3>Other ways to help</h3>
+<ul class="ways">
+${support.ways.map((w) => `<li><strong>${rich(w.title)}.</strong> ${rich(w.text)} ${link(w.href, w.label)}</li>`).join('\n')}
+</ul>`;
+};
+
+const questionItems = (c) => `<ol class="questions">
+${questions.map((q) => `<li>
+<h3>${esc(q.layer)}</h3>
+<p>${rich(q.question)}</p>
+<p>${q.link.page ? `<a href="${esc(c.base + q.link.page)}">${esc(q.link.label)}</a>` : `<a href="#${esc(q.link.anchor)}">${esc(q.link.label)}</a>`}</p>
+</li>`).join('\n')}
+</ol>`;
+
+const evidenceItems = () => `<ol class="evidence">
+${evidence.map((e) => `<li id="evidence-${e.id}">
+${tier('now')}
+<h3>${rich(e.title)}</h3>
+<p>${rich(e.text)}</p>
+<p class="source">Programs: ${e.files.map((f) => link(f.href, f.label)).join(', ')}${e.readme ? `. Specification: ${link(readmeAt(e.readme.anchor), e.readme.label)}` : ''}.</p>
+<p class="tests">Tests: ${e.tests.map((t) => `<code>${esc(t)}</code>`).join(', ')}.</p>
+</li>`).join('\n')}
+</ol>
+<p class="source">All in ${link(evidenceTests, 'tests/demos.rs')}; ticked under ${link(roadmapAt(evidenceBacking.anchor), evidenceBacking.label)}.</p>`;
+
+const workbenchPlan = (c) => {
+  const ref = (s) => link(s.doc === 'readme' ? readmeAt(s.anchor) : roadmapAt(s.anchor), s.label);
+  return `<p>${tier('next')} ${rich(workbench.state)}</p>
+<ul class="plan">
+${workbench.plan.map((p) => `<li>${rich(p)}</li>`).join('\n')}
+</ul>
+<p>${rich(workbench.principle)}</p>
+<p class="progress"><strong>Under way:</strong> ${rich(workbench.progress)}</p>
+<p class="source">Specification and plan: ${workbench.spec.map(ref).join(', ')}.</p>`;
+};
+
+export default function roadmapPage(c) {
+  return {
+    path: '/roadmap/',
+    title: 'Roadmap',
+    description: 'The evidence, the status, the plan and the horizon of ISN: what is built and tested now, what is on the roadmap next, and where hybrid continuous-discrete notation could reach.',
+    body: `
+<header class="page-head roadmap-head" aria-labelledby="roadmap-title">
+<p class="kicker">${esc(hero.kicker)}</p>
+<h1 id="roadmap-title">${rich(hero.title)}</h1>
+<p class="lede">${rich(hero.lede)}</p>
+<p class="mission">${rich(mission.statement)}</p>
+<nav class="chapter-nav" aria-label="Chapters"><ol>
+${chapters.map((ch) => `<li><a href="#${ch.id}"><span>${esc(ch.number)}</span> ${esc(ch.kicker)}</a></li>`).join('\n')}
+</ol></nav>
+</header>
+
+${chapter('questions', questionItems(c))}
+${chapter('problem', problem.map((p) => `<p>${rich(p)}</p>`).join('\n'))}
+${chapter('evidence', evidenceItems())}
+${chapter('status', c.statusTable())}
+${chapter('workbench', workbenchPlan(c))}
+${chapter('tiers', `${tierAxis()}
+<dl class="tiers">
+${Object.entries(TIERS).map(([id, t]) => `<div><dt>${tier(id)}</dt><dd>${rich(t.definition)}</dd></div>`).join('\n')}
+</dl>
+<h3 class="sub">${tier('now')} Built and tested</h3>
+${nowItems()}
+<h3 class="sub">${tier('next')} On the roadmap</h3>
+${nextItems()}`)}
+${chapter('use-cases', `${horizonItems()}
+<h3 class="sub">${rich(scale.title)}</h3>
+<p>${rich(scale.lede)}</p>
+${scaleItems()}`)}
+${chapter('limits', limitItems())}
+${chapter('principles', principleItems())}
+${chapter('support', supportItems())}
+
+<section class="coda" aria-labelledby="coda">
+<h2 id="coda">${rich(coda.title)}</h2>
+<p>${rich(coda.text)} ${link(roadmapAt('roadmap'), 'The roadmap on GitHub')}.</p>
+<p class="support-line"><a href="#${esc(support.footerLine.anchor)}">${rich(support.footerLine.text)}</a></p>
+</section>
+`,
+  };
+}

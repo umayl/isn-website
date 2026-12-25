@@ -1,22 +1,60 @@
 // The page shell: head, header, main and footer.
+import { support } from './content/roadmap.mjs';
 import { esc } from './lib/render.mjs';
 
 export const ORIGIN = 'https://isn-lang.org';
 export const GITHUB = 'https://github.com/umayl';
 
-const NAV = [
-  ['learn/', 'Learn'],
-  ['ecosystem/', 'Ecosystem'],
-  ['workbench/', 'Workbench'],
-  ['visn/', 'VISN'],
+// The ecosystem menu. The workbench has no page until its web build ships;
+// its plan lives on the roadmap.
+const ECOSYSTEM = [
+  ['ecosystem/#isn', 'The reader', 'isn check, isn json and the Rust library'],
+  ['visn/', 'VISN', 'Views written in ISN, drawn from scenes'],
+  ['ecosystem/#vscode', 'Editor', 'Highlighting for Visual Studio Code'],
+  ['roadmap/#workbench', 'Workbench', 'An editor and inspector', 'planned'],
 ];
 
-export function shell({ base, path, title, description, body, assets, spec }) {
+const ext = (label) => `${label}<span class="ext" aria-hidden="true">↗</span><span class="vh"> (GitHub)</span>`;
+
+// Gives every h2 and h3 in the body an id, and a visible link to itself.
+function anchored(body) {
+  const taken = new Set([...body.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+  const slug = (html) => {
+    const base = html.replace(/<[^>]+>/g, '').replace(/&[a-z]+;|&#\d+;/g, '').toLowerCase().normalize('NFKD')
+      .replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 48) || 'section';
+    let id = base;
+    for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+    taken.add(id);
+    return id;
+  };
+  return body.replace(/<(h[23])((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/g, (all, tag, attrs, inner) => {
+    if (/class="[^"]*\bno-anchor\b/.test(attrs)) return all;
+    let id = /\sid="([^"]+)"/.exec(attrs)?.[1];
+    if (!id) { id = slug(inner); attrs += ` id="${id}"`; }
+    return `<${tag}${attrs}>${inner}<a class="anchor" href="#${id}"><span class="vh">Link to this section</span><span aria-hidden="true">#</span></a></${tag}>`;
+  });
+}
+
+export function shell({ base, path, title, description, body, assets, spec, og = null }) {
   const here = path.replace(/^\//, '');
-  const nav = NAV.map(([href, label]) => `<li><a href="${base}${href}"${here === href ? ' aria-current="page"' : ''}>${label}</a></li>`).join('');
+  const current = (href) => (here === href || (href === 'ecosystem/' && here === 'visn/') ? ' aria-current="page"' : '');
   const fullTitle = title ? `${title} · ISN` : 'ISN: Interval-Scoped Notation';
   const canonical = path === '/404' ? null : `${ORIGIN}${path}`;
+  const card = `${ORIGIN}${base}og/${og ?? (here.replace(/\/$/, '') || 'home')}.png`;
   const notation = /<(code|pre|kbd|samp)\b/.test(body);
+  const menu = ECOSYSTEM.map(([href, label, what, badge]) => `<li><a href="${base}${href}"><span class="menu-label">${label}${badge ? ` <span class="badge">${badge}</span>` : ''}</span><span class="menu-what">${what}</span></a></li>`).join('');
+  const links = [
+    `<li><a href="${base}learn/"${current('learn/')}>Learn</a></li>`,
+    `<li class="has-menu"><a href="${base}ecosystem/"${current('ecosystem/')}>Ecosystem</a><button class="menu-toggle" type="button" popovertarget="ecosystem-menu" aria-label="More in the ecosystem"><span data-motion="chevron" aria-hidden="true">▾</span></button>
+<div class="menu-panel" id="ecosystem-menu" popover data-motion="menu"><ul>${menu}</ul></div></li>`,
+    `<li><a href="${base}roadmap/"${current('roadmap/')}>Roadmap</a></li>`,
+    `<li><a href="${spec}">${ext('Spec')}</a></li>`,
+  ].join('\n');
+  const sheet = [
+    ['learn/', 'Learn'], ['install/', 'Install'], ['ecosystem/', 'Ecosystem'],
+    ...ECOSYSTEM.map(([href, label, , badge]) => [href, label, badge, true]),
+    ['roadmap/', 'Roadmap'], ['changelog/', 'Changelog'],
+  ].map(([href, label, badge, child]) => `<li${child ? ' class="child"' : ''}><a href="${base}${href}"${child ? '' : current(href)}>${label}${badge ? ` <span class="badge">${badge}</span>` : ''}</a></li>`).join('');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -24,32 +62,53 @@ export function shell({ base, path, title, description, body, assets, spec }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="color-scheme" content="light dark">
-${canonical ? `<link rel="canonical" href="${canonical}">\n` : ''}<meta property="og:title" content="${esc(fullTitle)}">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f1f2f4">
+<link rel="icon" href="${base}favicon.ico" sizes="32x32">
+<link rel="icon" href="${base}favicon.svg" type="image/svg+xml">
+${canonical ? `<link rel="canonical" href="${canonical}">\n<meta property="og:url" content="${canonical}">\n` : ''}<meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:type" content="website">
+<meta property="og:image" content="${card}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 ${notation ? `<link rel="preload" href="${base}${assets.font}" as="font" type="font/woff2" crossorigin>\n` : ''}<link rel="stylesheet" href="${base}${assets.css}">
 <script type="module" src="${base}${assets.js}"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
-<a class="site-name" href="${base}"${here === '' ? ' aria-current="page"' : ''}>ISN</a>
-<nav aria-label="Site"><ul>${nav}<li><a href="${spec}">Specification</a></li></ul></nav>
+<div class="bar">
+<a class="site-name" href="${base}"${here === '' ? ' aria-current="page"' : ''}><span class="mark" aria-hidden="true"></span>ISN</a>
+<nav class="nav" aria-label="Site"><ul>
+${links}
+</ul></nav>
+<a class="cta" href="${base}install/"${current('install/')}>Install</a>
+<button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
+</div>
+<nav class="sheet" id="site-menu" popover aria-label="Site, all pages" data-motion="menu"><ul>${sheet}<li><a href="${spec}">${ext('Specification')}</a></li></ul></nav>
 </header>
 <main id="main" tabindex="-1">
-${body}
+${anchored(body)}
 </main>
 <footer class="site-footer">
-<p>ISN, Interval-Scoped Notation, is designed and written by Oladapo Oyelaja.</p>
-<ul>
-<li><a href="${GITHUB}/isn">umayl/isn</a>: the specification and the reference reader</li>
-<li><a href="${GITHUB}/visn">umayl/visn</a>: views written in ISN (vocabulary and scenes built)</li>
-<li><a href="${GITHUB}/isn-workbench">umayl/isn-workbench</a>: the workbench (planned)</li>
-<li><a href="${GITHUB}/vscode-isn">umayl/vscode-isn</a>: the editor extension (highlighting built)</li>
-<li><a href="${GITHUB}/isn-website">umayl/isn-website</a>: this site</li>
+<div class="footer-axis" aria-hidden="true"></div>
+<div class="footer-grid">
+<p class="footer-name"><strong>ISN</strong>, Interval-Scoped Notation, is designed and written by Oladapo Oyelaja.</p>
+<ul class="footer-repos" aria-label="Repositories">
+<li><a href="${GITHUB}/isn">${ext('umayl/isn')}</a></li>
+<li><a href="${GITHUB}/visn">${ext('umayl/visn')}</a></li>
+<li><a href="${GITHUB}/isn-workbench">${ext('umayl/isn-workbench')}</a></li>
+<li><a href="${GITHUB}/vscode-isn">${ext('umayl/vscode-isn')}</a></li>
+<li><a href="${GITHUB}/isn-website">${ext('umayl/isn-website')}</a></li>
 </ul>
-<p>Code and text are under the MIT licence.</p>
+<ul class="footer-site" aria-label="This site">
+<li><a href="${base}changelog/"${current('changelog/')}>Changelog</a></li>
+<li><a href="${base}roadmap/#${esc(support.footerLine.anchor)}">Support / contact</a></li>
+<li>Code and text under the MIT licence</li>
+</ul>
+</div>
 </footer>
 </body>
 </html>
