@@ -83,6 +83,29 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   const sig = data.frames.map((f) => JSON.stringify([f.rows, f.won, f.gap]));
   const changes = sig.map((s, i) => i > 0 && s !== sig[i - 1]);
 
+  // The readout keeps the height of its tallest frame, so moving t never
+  // shifts the page around it.
+  const dl = out.querySelector('dl');
+  const distinct = [...new Map(data.frames.map((f) => [JSON.stringify(f.rows), f])).values()];
+  const reserve = () => {
+    const probe = dl.cloneNode(false);
+    probe.style.cssText = `position:absolute;visibility:hidden;min-height:0;width:${dl.getBoundingClientRect().width}px`;
+    out.append(probe);
+    let max = 0;
+    for (const f of distinct) {
+      probe.replaceChildren(...f.rows.map((r) => readoutRow(f, r)));
+      max = Math.max(max, probe.getBoundingClientRect().height);
+    }
+    probe.remove();
+    dl.style.minHeight = `${Math.ceil(max)}px`;
+  };
+  reserve();
+  document.fonts?.ready.then(reserve);
+  if ('ResizeObserver' in window) {
+    let width = 0;
+    new ResizeObserver(([en]) => { if (en.contentRect.width !== width) { width = en.contentRect.width; reserve(); } }).observe(dl);
+  }
+
   let at = -1;
   const show = (i, { user = false } = {}) => {
     i = Math.max(0, Math.min(n - 1, i));

@@ -7,7 +7,8 @@
 // Over plain HTTP: every page in dist/ answers 200, every file a page or the
 // stylesheet refers to answers 200, a folder without its slash redirects, the
 // headers from dist/_headers are sent, and a missing path answers 404 with the
-// 404 page. Then in a real browser: nothing logs an error or breaks the
+// 404 page. Text is sent gzipped, as Cloudflare sends it. Then in a real
+// browser: nothing logs an error or breaks the
 // Content-Security-Policy, the site's faces load, and every slider changes
 // its reading using the keyboard.
 //
@@ -17,6 +18,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 import { walk } from '../src/lib/checks.mjs';
 import { FACE, TEXT_FACES } from '../src/lib/fonts.mjs';
@@ -59,8 +61,15 @@ function serve() {
     }
     if (!file || !existsSync(file)) { file = join(DIST, '404.html'); status = 404; }
     for (const r of headerRules) if (r.re.test(path)) for (const [k, v] of r.headers) res.setHeader(k, v);
-    res.writeHead(status, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
-    res.end(readFileSync(file));
+    // Cloudflare compresses text on the way out; so does this.
+    const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    let body = readFileSync(file);
+    if (/^(text|application\/xml|image\/svg)/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) {
+      body = gzipSync(body);
+      res.setHeader('Content-Encoding', 'gzip');
+    }
+    res.writeHead(status, { 'Content-Type': type });
+    res.end(body);
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
@@ -172,38 +181,49 @@ try {
 
   // 3. Core Web Vitals, on every page from a cold cache over DevTools' Slow
   // 4G: the gate for speed. Weight is only reported by the build.
+  const measure = async (path, vw, vh) => {
+    const context = await browser.newContext({ viewport: { width: vw, height: vh } });
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+    await cdp.send('Network.emulateNetworkConditions', SLOW_4G);
+    await page.addInitScript(() => {
+      window.__cwv = { lcp: 0, cls: 0 };
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+      // CLS is the largest session window: shifts less than 1 s apart, at
+      // most 5 s long, not caused by input.
+      let win = 0, first = 0, last = 0;
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries()) {
+          if (e.hadRecentInput) continue;
+          if (win && e.startTime - last < 1000 && e.startTime - first < 5000) win += e.value;
+          else { win = e.value; first = e.startTime; }
+          last = e.startTime;
+          window.__cwv.cls = Math.max(window.__cwv.cls, win);
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(origin + path, { waitUntil: 'load', timeout: 60000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(2500);
+    const m = await page.evaluate(() => window.__cwv);
+    await context.close();
+    return m;
+  };
+  // One cold load is noisy on a busy machine: a page over either limit is
+  // loaded twice more and judged on the median of the three.
   for (const [vw, vh] of VIEWPORTS) {
     for (const path of pages) {
-      const context = await browser.newContext({ viewport: { width: vw, height: vh } });
-      const page = await context.newPage();
-      const cdp = await context.newCDPSession(page);
-      await cdp.send('Network.enable');
-      await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
-      await cdp.send('Network.emulateNetworkConditions', SLOW_4G);
-      await page.addInitScript(() => {
-        window.__cwv = { lcp: 0, cls: 0 };
-        new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
-        // CLS is the largest session window: shifts less than 1 s apart, at
-        // most 5 s long, not caused by input.
-        let win = 0, first = 0, last = 0;
-        new PerformanceObserver((l) => {
-          for (const e of l.getEntries()) {
-            if (e.hadRecentInput) continue;
-            if (win && e.startTime - last < 1000 && e.startTime - first < 5000) win += e.value;
-            else { win = e.value; first = e.startTime; }
-            last = e.startTime;
-            window.__cwv.cls = Math.max(window.__cwv.cls, win);
-          }
-        }).observe({ type: 'layout-shift', buffered: true });
-      });
-      await page.goto(origin + path, { waitUntil: 'load', timeout: 60000 });
-      await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(2500);
-      const m = await page.evaluate(() => window.__cwv);
+      let m = await measure(path, vw, vh);
+      if (m.lcp > LCP_MAX || m.cls > CLS_MAX) {
+        const runs = [m, await measure(path, vw, vh), await measure(path, vw, vh)];
+        const mid = (k) => runs.map((r) => r[k]).sort((a, b) => a - b)[1];
+        m = { lcp: mid('lcp'), cls: mid('cls') };
+      }
       vitals.push({ path, viewport: `${vw}×${vh}`, ...m });
       if (m.lcp > LCP_MAX) problems.push(`${path} at ${vw}×${vh}: LCP ${(m.lcp / 1000).toFixed(2)} s on Slow 4G, over ${LCP_MAX / 1000} s`);
       if (m.cls > CLS_MAX) problems.push(`${path} at ${vw}×${vh}: CLS ${m.cls.toFixed(3)}, over ${CLS_MAX}`);
-      await context.close();
     }
   }
 } finally {

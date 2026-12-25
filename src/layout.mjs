@@ -45,6 +45,7 @@ export function shell({ base, path, title, description, body, assets, spec, og =
   const menu = ECOSYSTEM.map(([href, label, what, badge]) => `<li><a href="${base}${href}"><span class="menu-label">${label}${badge ? ` <span class="badge">${badge}</span>` : ''}</span><span class="menu-what">${what}</span></a></li>`).join('');
   const links = [
     `<li><a href="${base}learn/"${current('learn/')}>Learn</a></li>`,
+    `<li><a href="${base}install/"${current('install/')}>Install</a></li>`,
     `<li class="has-menu"><a href="${base}ecosystem/"${current('ecosystem/')}>Ecosystem</a><button class="menu-toggle" type="button" popovertarget="ecosystem-menu" aria-label="More in the ecosystem"><span data-motion="chevron" aria-hidden="true">▾</span></button>
 <div class="menu-panel" id="ecosystem-menu" popover data-motion="menu"><ul>${menu}</ul></div></li>`,
     `<li><a href="${base}roadmap/"${current('roadmap/')}>Roadmap</a></li>`,
@@ -84,7 +85,6 @@ ${notation ? `<link rel="preload" href="${base}${assets.font}" as="font" type="f
 <nav class="nav" aria-label="Site"><ul>
 ${links}
 </ul></nav>
-<a class="cta" href="${base}install/"${current('install/')}>Install</a>
 <button class="menu-button" type="button" popovertarget="site-menu">Menu</button>
 </div>
 <nav class="sheet" id="site-menu" popover aria-label="Site, all pages" data-motion="menu"><ul>${sheet}<li><a href="${spec}">${ext('Specification')}</a></li></ul></nav>

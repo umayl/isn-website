@@ -105,9 +105,9 @@ export function readoutRows(f) {
   return f.keys.map((k) => ({ k: k.name, v: k.display, l: k.line ? `line ${k.line}` : k.kind === 'gap' ? 'no scope' : '' }));
 }
 
-export function readout(ex, f, rowsMax = 1) {
+export function readout(ex, f, rowsMax = 1, tLen = 1) {
   const rows = readoutRows(f).map((r) => `<div${r.k ? ` data-key="${esc(r.k)}"` : ''}><dt>${esc(r.k ?? (f.kind === 'gap' ? 'reading' : 'value'))}</dt><dd><code class="nt">${esc(r.v)}</code> <small>${esc(r.l)}</small></dd></div>`).join('');
-  return `<p class="readout-at"><code class="nt">${esc(ex.shown)}</code> at</p><p class="coordinate nt"><span data-t>${esc(f.label)}</span><span class="unit">ₜ</span></p><dl style="--rows:${rowsMax}">${rows}</dl>`;
+  return `<p class="readout-at"><code class="nt">${esc(ex.shown)}</code> at</p><p class="coordinate nt" style="--t-len:${tLen}"><span data-t>${esc(f.label)}</span><span class="unit">ₜ</span></p><dl style="--rows:${rowsMax}">${rows}</dl>`;
 }
 
 export function valueText(f) {
@@ -157,8 +157,9 @@ export function instrumentParts(hl, a, ex, { id, rev, autoplay = false }) {
   const f = a.frames[start];
   const data = frameData(a, ex, start);
   const rowsMax = Math.max(...data.frames.map((fr) => fr.rows.length));
+  const tLen = Math.max(...data.frames.map((fr) => [...fr.t].length));
   const marks = instants(a, ex);
-  const scrub = `<div class="scrub" hidden><label class="vh" for="${id}-t">Move <i>t</i> in ${esc(ex.file)}</label><input type="range" id="${id}-t" min="0" max="${a.frames.length - 1}" step="1" value="${start}" autocomplete="off" aria-valuetext="${esc(valueText(f))}"></div>`;
+  const scrub = `<div class="scrub" hidden><label class="vh" for="${id}-t">Move <i>t</i> in ${esc(ex.file)}</label><input type="range" id="${id}-t" name="${id}-t" min="0" max="${a.frames.length - 1}" step="1" value="${start}" autocomplete="off" aria-valuetext="${esc(valueText(f))}"></div>`;
   const jumps = marks.map((m) => `<button type="button" class="jump" data-jump="${m.index}">t = ${esc(m.t)}${m.name ? ` · ${esc(m.name)}` : ''}<span class="jump-line">, line ${m.line}</span></button>`).join('');
   const controls = `<div class="controls" hidden role="group" aria-label="Step t in ${esc(ex.file)}">
 ${autoplay ? '<button type="button" class="play" data-play aria-pressed="false"><span class="play-icon" aria-hidden="true"></span><span class="play-label">Play t</span></button>' : ''}
@@ -173,7 +174,7 @@ ${jumps}
     code: code(hl, ex.source, { won: f.lines, label: `${ex.file}, the source`, file: ex.file }),
     timeline: timeline(hl, a, ex, start, { id, scrub }),
     controls,
-    readout: `<output class="readout" for="${id}-t" aria-live="off">${readout(ex, f, rowsMax)}</output>`,
+    readout: `<output class="readout" for="${id}-t" aria-live="off">${readout(ex, f, rowsMax, tLen)}</output>`,
     legend: LEGEND,
     // Hidden until the workbench ships: it opens this example at this t (§79).
     workbench: '<p class="open-workbench" hidden><a data-workbench-link>Open in workbench</a></p>',

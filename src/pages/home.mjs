@@ -61,14 +61,7 @@ ${p.data}
 <p>The reference reader, ${nt('isn')}, builds from source with Rust and Cargo, pinned to the revision that read every example on this site. There are no prebuilt binaries yet.</p>
 ${terminal([c.install], null, { label: 'Install command' })}
 <p><a href="${base}install/">Then check and read a first file</a></p>
-</div>
-<div class="status-strip" aria-labelledby="where">
-<p class="kicker" id="where">Where things stand</p>
-<dl>
-<div><dt>Built</dt><dd>The notation and its grammar, the reader with ${nt('isn check')} and ${nt('isn json')}, VISN scenes, and editor highlighting.</dd></div>
-<div><dt>Next</dt><dd>Warnings and queries, the workbench, and a language server.</dd></div>
-</dl>
-<p><a href="${base}roadmap/#status">The full status, on the roadmap</a></p>
+<p>What is built and what comes next is on <a href="${base}roadmap/#status">the roadmap</a>.</p>
 </div>
 </section>
 `,

@@ -5,8 +5,12 @@ import subsetFont from 'subset-font';
 
 export const FACE = {
   family: 'Victor Mono', file: 'VictorMono[wght].ttf', licence: 'OFL-VictorMono.txt', out: 'victor-mono', weight: [200, 600],
-  // Metrics of a local stand-in, so the swap to the web font barely moves text.
-  fallback: { local: ['Consolas', 'Menlo', 'DejaVu Sans Mono', 'Courier New'], upm: 2048, avg: 1229 },
+  // Local stand-ins, grouped by advance width (em) so each can be scaled to
+  // Victor Mono's exactly and the swap to the web font rewraps no line.
+  fallback: [
+    { local: ['Consolas'], advance: 1126 / 2048 },
+    { local: ['Menlo', 'DejaVu Sans Mono', 'Courier New'], advance: 1229 / 2048 },
+  ],
 };
 
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
@@ -54,7 +58,7 @@ export async function buildTextFonts(pages, dir) {
   const notice = readFileSync(new URL('OFL-InstrumentSans.txt', dir), 'utf8').split('\n')[0].trim().replace(/\*\//g, '');
   return Promise.all(TEXT_FACES.map(async ({ family, out, axes, weight }, i) => {
     const data = await subsetFont(src, text, { targetFormat: 'woff2', variationAxes: axes });
-    const m = metrics(src, null, (await sampleWidth(src, axes)) / TEXT_FALLBACK.sample);
+    const m = metrics(src, (await sampleWidth(src, axes)) / TEXT_FALLBACK.sample);
     return {
       name: `${out}.woff2`, data,
       css: [
@@ -76,12 +80,11 @@ function table(buf, tag) {
   throw new Error(`no ${tag} table`);
 }
 
-function metrics(buf, fallback, ratio) {
+// Overrides for a local fallback drawn size times larger than its own em.
+function metrics(buf, size) {
   const upm = buf.readUInt16BE(table(buf, 'head') + 18);
   const hhea = table(buf, 'hhea');
   const ascender = buf.readInt16BE(hhea + 4), descender = buf.readInt16BE(hhea + 6), lineGap = buf.readInt16BE(hhea + 8);
-  const avg = buf.readInt16BE(table(buf, 'OS/2') + 2);
-  const size = ratio ?? (avg / upm) / (fallback.avg / fallback.upm);
   const p = (v) => `${(v * 100).toFixed(2)}%`;
   return { size: p(size), ascent: p(ascender / upm / size), descent: p(-descender / upm / size), gap: p(lineGap / upm / size) };
 }
@@ -128,15 +131,19 @@ export async function buildFont(pages, dir) {
     targetFormat: 'woff2',
     variationAxes: { wght: { min: FACE.weight[0], max: FACE.weight[1] } },
   });
-  const m = metrics(src, FACE.fallback);
+  const upm = src.readUInt16BE(table(src, 'head') + 18);
+  const { Blob: B, Face: F, Font } = await import('harfbuzzjs');
+  const hb = new Font(new F(new B(src), 0));
+  const advance = hb.glyphHAdvance(hb.nominalGlyph(48)) / upm;
+  const fallbacks = FACE.fallback.map((g, i) => ({ ...g, name: `${FACE.family} fallback${i ? ` ${i + 1}` : ''}`, m: metrics(src, advance / g.advance) }));
   // The licence travels with the subset, as the OFL asks.
   const licence = licenceFile(FACE.out, FACE.licence, dir);
   const notice = licence.data.split('\n')[0].trim().replace(/\*\//g, '');
   const css = [
     `/* ${FACE.family}: ${notice}. Licensed under the SIL Open Font License 1.1: ${licence.name} */`,
     `@font-face{font-family:"${FACE.family}";src:url("{{font}}") format("woff2");font-weight:${FACE.weight[0]} ${FACE.weight[1]};font-style:normal;font-display:swap}`,
-    `@font-face{font-family:"${FACE.family} fallback";src:${FACE.fallback.local.map((l) => `local("${l}")`).join(',')};size-adjust:${m.size};ascent-override:${m.ascent};descent-override:${m.descent};line-gap-override:${m.gap}}`,
-    `:root{--font-notation:"${FACE.family}","${FACE.family} fallback",ui-monospace,monospace}`,
+    ...fallbacks.map(({ name, local, m }) => `@font-face{font-family:"${name}";src:${local.map((l) => `local("${l}")`).join(',')};size-adjust:${m.size};ascent-override:${m.ascent};descent-override:${m.descent};line-gap-override:${m.gap}}`),
+    `:root{--font-notation:"${FACE.family}",${fallbacks.map((f) => `"${f.name}"`).join(',')},ui-monospace,monospace}`,
   ].join('\n');
   return { name: `${FACE.out}.woff2`, data, css, licence, missing, count: need.size };
 }
