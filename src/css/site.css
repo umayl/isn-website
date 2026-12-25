@@ -1,0 +1,67 @@
+/* Neutral structure. The visual direction is not decided yet; until it is,
+   this file only makes the structure legible: system colours, system fonts,
+   and the notation face for code. It sets no palette and no brand.
+   --font-notation is set by the build from FACE in src/lib/fonts.mjs. */
+
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+body { margin: 0 auto; max-width: 72rem; padding: 0 1rem; }
+[hidden] { display: none !important; }
+code, pre, kbd, samp, .nt { font-family: var(--font-notation, ui-monospace, monospace); font-size: 0.95em; }
+pre { overflow-x: auto; }
+.skip { position: absolute; left: -100vw; }
+.skip:focus { left: 1rem; top: 1rem; }
+
+.site-header { display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; align-items: baseline; padding-block: 1rem; border-bottom: 1px solid GrayText; }
+.site-header ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; list-style: none; margin: 0; padding: 0; }
+.site-footer { margin-top: 4rem; padding-block: 1rem 2rem; border-top: 1px solid GrayText; }
+main > section { margin-block: 3rem; }
+
+table { border-collapse: collapse; }
+th, td { border: 1px solid GrayText; padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+
+/* Source listings: numbered lines; the lines behind the reading are marked. */
+.code .ln { display: block; padding-right: 1ch; }
+.code .ln::before { content: attr(data-line); display: inline-block; width: 3ch; margin-right: 1.5ch; text-align: right; color: GrayText; }
+.code .ln.is-won { background: color-mix(in srgb, CanvasText 12%, transparent); }
+
+/* Instruments: source beside its timeline, the reading below. */
+.instrument { margin: 1.5rem 0; padding: 1rem; border: 1px solid GrayText; }
+.instrument-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.5rem; align-items: start; }
+@media (max-width: 52rem) { .instrument-body { grid-template-columns: minmax(0, 1fr); } }
+.scrub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
+.scrub input { flex: 1 1 12rem; }
+.readout { display: block; margin-top: 1rem; }
+.readout dl, .readout p { margin: 0; }
+.readout dl > div { display: flex; gap: 1ch; }
+.readout dt::after { content: ":"; }
+.readout dd { margin: 0; }
+
+/* Timelines: positions come from the markup; this only draws them. */
+.timeline { position: relative; --label: 11rem; padding-bottom: 1.75rem; font-size: 0.875rem; }
+@media (max-width: 40rem) { .timeline { --label: 5.5rem; } }
+.timeline-label { margin: 0.5rem 0 0.25rem; color: GrayText; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); gap: 0.5rem; align-items: center; min-height: 1.75rem; }
+.row-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.line-no { color: GrayText; }
+.track { position: relative; height: 1.25rem; }
+.bar, .seg { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: 1px solid CanvasText; overflow: hidden; white-space: nowrap; font-size: 0.75rem; line-height: 1.1rem; padding: 0 0.25rem; }
+.bar { background: color-mix(in srgb, CanvasText 8%, transparent); }
+.row.is-active .bar { background: color-mix(in srgb, CanvasText 30%, transparent); }
+.open-start { border-left-style: dashed; }
+.open-end { border-right-style: dashed; }
+.bar.point, .seg.point { width: 0; padding: 0; border-width: 0 0 0 3px; margin-left: -1.5px; }
+.seg.point span { display: none; }
+.seg[data-kind="gap"] { border-style: dashed; background: none; }
+.seg[data-kind="undefined"], .seg[data-kind="unknown"] { border-style: dotted; }
+.axis-labels { position: relative; height: 1.25rem; margin-left: calc(var(--label) + 0.5rem); color: GrayText; }
+.axis-labels span { position: absolute; transform: translateX(-50%); }
+.axis-labels .axis-name { left: -1rem; }
+.overlay { position: absolute; top: 0; bottom: 1.75rem; left: calc(var(--label) + 0.5rem); right: 0; pointer-events: none; }
+.tick { position: absolute; bottom: 1.25rem; height: 0.3rem; border-left: 1px solid GrayText; }
+.tick.major { top: 0; height: auto; border-left-color: color-mix(in srgb, GrayText 35%, transparent); }
+.endpoint { position: absolute; top: 0; bottom: 1.25rem; border-left: 1px dotted GrayText; }
+.cursor { position: absolute; top: 0; bottom: 0; left: calc(var(--x) * 100%); border-left: 2px solid CanvasText; }
+.cursor b { position: absolute; top: 100%; transform: translateX(-50%); font-weight: normal; background: Canvas; padding: 0 0.25rem; }
+
+.terminal { padding: 1rem; border: 1px solid GrayText; }
