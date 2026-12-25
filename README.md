@@ -69,7 +69,18 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - a missing page, a missing page under a folder and a missing asset each answer 404 with the 404 page;
 - a folder without its trailing slash redirects to it, and `/_headers` is not served;
 - in the browser, every page has an `h1`, logs no error or warning and has no failed request, and loads the notation face wherever it shows code; every slider changes its reading when moved;
-- on every page, at 390×844 and 1440×900, from a cold cache over DevTools' Slow 4G, Largest Contentful Paint is at most 2.5 s and Cumulative Layout Shift at most 0.1.
+- on every page, at 390×844 and 1440×900, from a cold cache over DevTools' Slow 4G, Largest Contentful Paint (LCP) is at most 2.5 s and Cumulative Layout Shift (CLS) is at most 0.1.
+
+## Content
+
+The site is built from files in `src/`. The root pages are written as ES modules in [`src/pages/`](src/pages/), each exporting an `Html` element. Content like samples, diagrams and roadmaps lives in [`src/content/`](src/content/) as ES modules and JSON.
+
+- [`src/content/examples.mjs`](src/content/examples.mjs): every ISN sample, error case, and checked reading shown on the pages;
+- [`src/content/status.mjs`](src/content/status.mjs): what is built in each repository;
+- [`src/content/roadmap.mjs`](src/content/roadmap.mjs): the roadmap timeline;
+- [`src/content/changelog.mjs`](src/content/changelog.mjs): release history.
+
+Fonts are vendored in [`fonts/`](fonts/) and subsetted at build time. The TextMate grammar for ISN, used by the syntax highlighter, is copied from [`umayl/vscode-isn`](https://github.com/umayl/vscode-isn) and stored in [`grammar/`](grammar/).
 
 ## Theme and fonts
 
