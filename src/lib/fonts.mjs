@@ -1,4 +1,4 @@
-// Self-hosted faces. Notation needs one face that draws ⇒, ₜ, ∞, · and
+// Self-hosted faces. Notation needs one face that draws â‡’, â‚œ, âˆž, Â· and
 // superscripts, or columns of code drift.
 import { readFileSync } from 'node:fs';
 import subsetFont from 'subset-font';
@@ -27,18 +27,34 @@ export const TEXT_FACES = [
   { family: 'Instrument Sans Display', out: 'instrument-sans-display', axes: { wdth: 82, wght: 600 }, weight: 600 },
 ];
 const TEXT_FILE = 'InstrumentSans.ttf';
-const TEXT_FALLBACK = { local: ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans'], upm: 2048, avg: 904 };
+// Size-adjust comes from the width of a sample line shaped in each instance,
+// against the same line in Arial (regular, as the fallback face is drawn):
+// 50.7515 em, measured with harfbuzz from Arial 7.00.
+const SAMPLE = 'The quick brown fox jumps over the lazy dog. Interval-Scoped Notation reads values at every instant, 0123456789.';
+const TEXT_FALLBACK = { local: ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans'], sample: 50.7515 };
+
+async function sampleWidth(src, axes) {
+  const { Blob, Face, Font, Buffer, Variation, shape } = await import('harfbuzzjs');
+  const face = new Face(new Blob(src), 0);
+  const font = new Font(face);
+  font.setVariations(Object.entries(axes).map(([tag, v]) => new Variation(tag, v)));
+  const buf = new Buffer();
+  buf.addText(SAMPLE);
+  buf.guessSegmentProperties();
+  shape(font, buf);
+  return buf.getGlyphPositions().reduce((s, g) => s + g.xAdvance, 0) / face.upem;
+}
 
 export async function buildTextFonts(pages, dir) {
   const html = pages.join('\n').replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, ' ');
   const src = readFileSync(new URL(TEXT_FILE, dir));
   const { Blob, Face } = await import('harfbuzzjs');
   const have = new Set(new Face(new Blob(src), 0).collectUnicodes());
-  const text = [...new Set(`${ASCII}‘’“”–—…•→↗×${unescape(html)}`)].filter((c) => have.has(c.codePointAt(0))).join('');
+  const text = [...new Set(`${ASCII}â€˜â€™â€œâ€â€“â€”â€¦â€¢â†’â†—Ã—${unescape(html)}`)].filter((c) => have.has(c.codePointAt(0))).join('');
   const notice = readFileSync(new URL('OFL-InstrumentSans.txt', dir), 'utf8').split('\n')[0].trim().replace(/\*\//g, '');
   return Promise.all(TEXT_FACES.map(async ({ family, out, axes, weight }, i) => {
     const data = await subsetFont(src, text, { targetFormat: 'woff2', variationAxes: axes });
-    const m = metrics(src, { ...TEXT_FALLBACK, avg: TEXT_FALLBACK.avg * (axes.wdth / 100) });
+    const m = metrics(src, null, (await sampleWidth(src, axes)) / TEXT_FALLBACK.sample);
     return {
       name: `${out}.woff2`, data,
       css: [
@@ -60,12 +76,12 @@ function table(buf, tag) {
   throw new Error(`no ${tag} table`);
 }
 
-function metrics(buf, fallback) {
+function metrics(buf, fallback, ratio) {
   const upm = buf.readUInt16BE(table(buf, 'head') + 18);
   const hhea = table(buf, 'hhea');
   const ascender = buf.readInt16BE(hhea + 4), descender = buf.readInt16BE(hhea + 6), lineGap = buf.readInt16BE(hhea + 8);
   const avg = buf.readInt16BE(table(buf, 'OS/2') + 2);
-  const size = (avg / upm) / (fallback.avg / fallback.upm);
+  const size = ratio ?? (avg / upm) / (fallback.avg / fallback.upm);
   const p = (v) => `${(v * 100).toFixed(2)}%`;
   return { size: p(size), ascent: p(ascender / upm / size), descent: p(-descender / upm / size), gap: p(lineGap / upm / size) };
 }

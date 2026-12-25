@@ -60,7 +60,7 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - no id is used twice on a page, and every `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` names an id the page has;
 - nothing is loaded from another origin: no CDN, font host or analytics;
 - every character set in code must be in the notation face;
-- a first visit to any one page, with its stylesheet, script and fonts, must download no more than 64 kB, counting text gzipped and the fonts as WOFF2.
+- a first visit to any one page, with its stylesheet, script and fonts, must download no more than 512 kB, counting text gzipped and the fonts as WOFF2. This is a backstop against an unsubset font or a raw image, not a budget: the build reports each page's weight, and speed is gated by Core Web Vitals in the smoke test.
 
 `npm test` then serves `dist/` with a local server that stands in for Cloudflare's static assets, and checks:
 
@@ -68,7 +68,8 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - every file a page or the stylesheet refers to answers 200, and files under `/assets/` are cached as immutable;
 - a missing page, a missing page under a folder and a missing asset each answer 404 with the 404 page;
 - a folder without its trailing slash redirects to it, and `/_headers` is not served;
-- in the browser, every page has an `h1`, logs no error or warning and has no failed request, and loads the notation face wherever it shows code; every slider changes its reading when moved.
+- in the browser, every page has an `h1`, logs no error or warning and has no failed request, and loads the notation face wherever it shows code; every slider changes its reading when moved;
+- on every page, at 390×844 and 1440×900, from a cold cache over DevTools' Slow 4G, Largest Contentful Paint is at most 2.5 s and Cumulative Layout Shift at most 0.1.
 
 ## Theme and fonts
 

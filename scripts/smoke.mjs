@@ -114,6 +114,12 @@ if (hidden.status !== 404) problems.push(`/_headers: status ${hidden.status}, ex
 
 // 2. In a browser.
 const channel = process.env.BROWSER ?? (process.platform === 'win32' ? 'msedge' : 'chrome');
+// DevTools' "Slow 4G" preset: 150 ms round trip × 3.75, 1.6 Mbit/s down and
+// 750 kbit/s up, each × 0.9.
+const SLOW_4G = { offline: false, latency: 562.5, downloadThroughput: (1.6 * 1e6 / 8) * 0.9, uploadThroughput: (750 * 1e3 / 8) * 0.9 };
+const LCP_MAX = 2500, CLS_MAX = 0.1;
+const VIEWPORTS = [[390, 844], [1440, 900]];
+const vitals = [];
 let sliders = 0;
 const browser = await chromium.launch({ channel });
 try {
@@ -163,11 +169,50 @@ try {
     for (const e of errors) problems.push(`${path}: ${e}`);
     await page.close();
   }
+
+  // 3. Core Web Vitals, on every page from a cold cache over DevTools' Slow
+  // 4G: the gate for speed. Weight is only reported by the build.
+  for (const [vw, vh] of VIEWPORTS) {
+    for (const path of pages) {
+      const context = await browser.newContext({ viewport: { width: vw, height: vh } });
+      const page = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
+      await cdp.send('Network.emulateNetworkConditions', SLOW_4G);
+      await page.addInitScript(() => {
+        window.__cwv = { lcp: 0, cls: 0 };
+        new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__cwv.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+        // CLS is the largest session window: shifts less than 1 s apart, at
+        // most 5 s long, not caused by input.
+        let win = 0, first = 0, last = 0;
+        new PerformanceObserver((l) => {
+          for (const e of l.getEntries()) {
+            if (e.hadRecentInput) continue;
+            if (win && e.startTime - last < 1000 && e.startTime - first < 5000) win += e.value;
+            else { win = e.value; first = e.startTime; }
+            last = e.startTime;
+            window.__cwv.cls = Math.max(window.__cwv.cls, win);
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await page.goto(origin + path, { waitUntil: 'load', timeout: 60000 });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(2500);
+      const m = await page.evaluate(() => window.__cwv);
+      vitals.push({ path, viewport: `${vw}×${vh}`, ...m });
+      if (m.lcp > LCP_MAX) problems.push(`${path} at ${vw}×${vh}: LCP ${(m.lcp / 1000).toFixed(2)} s on Slow 4G, over ${LCP_MAX / 1000} s`);
+      if (m.cls > CLS_MAX) problems.push(`${path} at ${vw}×${vh}: CLS ${m.cls.toFixed(3)}, over ${CLS_MAX}`);
+      await context.close();
+    }
+  }
 } finally {
   await browser.close();
   server.close();
 }
 
+console.log(`\nCore Web Vitals, Slow 4G, cold cache (LCP ≤ ${LCP_MAX / 1000} s, CLS ≤ ${CLS_MAX}):`);
+for (const m of vitals) console.log(`  ${m.path.padEnd(14)}${m.viewport.padEnd(11)}LCP ${(m.lcp / 1000).toFixed(2)} s   CLS ${m.cls.toFixed(3)}`);
 if (problems.length) {
   console.error(`Smoke test failed:\n${problems.map((p) => `  - ${p}`).join('\n')}`);
   process.exit(1);
