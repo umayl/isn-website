@@ -47,7 +47,7 @@ ${readingsTable(v.ball)}
 <li>
 <h3>VISN</h3>
 <p>What if that structure already contained nearly everything necessary to observe, inspect, and interact with the system it describes?</p>
-<p><a href="${base}visn/">What VISN is planned to add</a></p>
+<p><a href="${base}visn/">What VISN adds</a></p>
 </li>
 <li>
 <h3>The workbench</h3>

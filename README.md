@@ -10,7 +10,8 @@ The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) 
 - `/`: what ISN is, a first stream, how to install the reader and use `isn check` and `isn json`, and what is built so far;
 - `/learn/`: ISN in six steps, from one axis to the language, with links into the ISN README;
 - `/ecosystem/`: the repositories built on ISN, and what is built and what is planned in each;
-- `/workbench/` and `/visn/`: pages that describe the planned workbench and VISN. Nothing of either is built, and the pages say so;
+- `/workbench/`: the planned workbench. Nothing of it is built, and the page says so;
+- `/visn/`: VISN, a view of the ball read by the reader, and what of VISN is built and what is planned;
 - `404.html`: the page served, with status 404, for any path that has no file.
 
 A sample with an axis has a slider, which moves along the axis and shows the reading at every coordinate it can reach. Each of those readings was computed by the reader at build time; `src/js/site.js` only shows them. Without JavaScript, the slider is hidden and the sample shows its reading at one coordinate.

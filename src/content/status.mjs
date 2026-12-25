@@ -15,7 +15,7 @@ export const PROJECTS = [
   {
     name: 'VISN', repo: 'visn',
     what: 'Views written in ISN’s own syntax.',
-    state: 'Planned.',
+    state: `Built: the vocabulary of keys and marks, ${nt('visn scene')} and the scene format, tested on every example in its documentation. Planned: edits on the drawing that flow back to the text, the built-in views Lanes and Orbit, and drags that write back through known inverses.`,
   },
   {
     name: 'The workbench', repo: 'isn-workbench',
@@ -25,7 +25,7 @@ export const PROJECTS = [
   {
     name: 'Editor support', repo: 'vscode-isn',
     what: 'The extension for Visual Studio Code: highlighting first, then a language server.',
-    state: 'Built: the TextMate grammar and highlighting, tested on every program in the README. Planned, after the workbench: diagnostics, hovers and the language server.',
+    state: `Built: the TextMate grammar and highlighting, tested on every program in the README. Planned: semantic tokens and hovers from the core, then ${nt('isn lsp')} over the same boundary as ${nt('isn json')}.`,
   },
 ];
 

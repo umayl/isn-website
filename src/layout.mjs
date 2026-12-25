@@ -44,7 +44,7 @@ ${body}
 <p>ISN, Interval-Scoped Notation, is designed and written by Oladapo Oyelaja.</p>
 <ul>
 <li><a href="${GITHUB}/isn">umayl/isn</a>: the specification and the reference reader</li>
-<li><a href="${GITHUB}/visn">umayl/visn</a>: views written in ISN (planned)</li>
+<li><a href="${GITHUB}/visn">umayl/visn</a>: views written in ISN (vocabulary and scenes built)</li>
 <li><a href="${GITHUB}/isn-workbench">umayl/isn-workbench</a>: the workbench (planned)</li>
 <li><a href="${GITHUB}/vscode-isn">umayl/vscode-isn</a>: the editor extension (highlighting built)</li>
 <li><a href="${GITHUB}/isn-website">umayl/isn-website</a>: this site</li>
