@@ -6,6 +6,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "build": "node build.mjs",
     "sync-grammar": "node scripts/sync-grammar.mjs"
   },
   "engines": {
