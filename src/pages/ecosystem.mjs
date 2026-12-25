@@ -37,7 +37,7 @@ ${c.statusTable()}
 
 <section aria-labelledby="vscode">
 <h2 id="vscode">Editor support: <a href="${gh('vscode-isn')}">umayl/vscode-isn</a></h2>
-<p>Planned, after the workbench: an extension for Visual Studio Code, with highlighting first and then a language server. Every colour, squiggle and hover will come from the Rust core through ${nt('isn json')}, so an editor shows exactly what ${nt('isn check')} prints. One TextMate grammar is planned for the extension and for this site. The highlighting here uses an early draft of it, copied into this site's repository.</p>
+<p>An extension for Visual Studio Code. Its TextMate grammar is built: it highlights both spellings, and its tests run it over every program in the README. This site highlights samples with the same grammar, copied from a commit of umayl/vscode-isn. A grammar sees only tokens, so it cannot tell a free name from an input where they are used, or report an error. The rest is planned, after the workbench: every squiggle and hover will come from the Rust core through ${nt('isn json')}, so an editor shows exactly what ${nt('isn check')} prints.</p>
 </section>
 
 <section aria-labelledby="site">

@@ -25,7 +25,7 @@ export const PROJECTS = [
   {
     name: 'Editor support', repo: 'vscode-isn',
     what: 'The extension for Visual Studio Code: highlighting first, then a language server.',
-    state: 'Planned, after the workbench.',
+    state: 'Built: the TextMate grammar and highlighting, tested on every program in the README. Planned, after the workbench: diagnostics, hovers and the language server.',
   },
 ];
 
