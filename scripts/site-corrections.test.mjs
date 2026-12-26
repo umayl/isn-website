@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { examples } from '../src/content/examples.mjs';
@@ -6,14 +7,66 @@ import { chapters, evidence, evidenceTests, horizon, limits, next, now, readmeAt
 import { projects } from '../src/content/changelog.mjs';
 import { PROJECTS } from '../src/content/status.mjs';
 import { shell } from '../src/layout.mjs';
+import { createHighlighter } from '../src/lib/highlight.mjs';
 import { coordinateText, coordinates, formatValue, queryFor, shownQueryFor } from '../src/lib/isn.mjs';
 import { isGitHubFileView } from '../src/lib/checks.mjs';
-import { frameData, readout, readoutRows, readingsTable, valueMarkup, valueText } from '../src/lib/render.mjs';
+import { code, frameData, inline, readout, readoutRows, readingsTable, valueMarkup, valueText } from '../src/lib/render.mjs';
 import changelogPage from '../src/pages/changelog.mjs';
 import ecosystemPage from '../src/pages/ecosystem.mjs';
 import roadmapPage from '../src/pages/roadmap.mjs';
 
 const exactDrop = examples.drop.readings.find((reading) => reading.at === '2.999').key;
+
+test('inline scope fragments use entry context without hiding malformed syntax', async () => {
+  const hl = await createHighlighter();
+  for (const source of [
+    '[xₜ ⇒ xₜ + 2ₜ]',
+    '[xₜ + 2ₜ ⇒]',
+    '[a ⇒ b]',
+    '[a ⇒]',
+    '[⇒ b]',
+    '[⇒]',
+    '[0_t => 5_t]',
+    '[1ₜ ⇒] : { velocity: speed }',
+    '[3ₜ ⇒ 4ₜ] : undefined',
+    '[xₜ + 60ₜ ⇒] : light(xₜ + 60ₜ)',
+    '[3ₜ ⇒] : 0',
+    '[3ₜ ⇒ rₜ] : sick',
+    '[0_t => 5_t] : 1',
+  ]) {
+    const markup = inline(hl, source);
+    assert.match(markup, /<span class="tok-scope">[^<]*(?:⇒|=&gt;)[^<]*<\/span>/, source);
+    assert.doesNotMatch(markup, /tok-invalid/, source);
+  }
+  assert.match(inline(hl, '[=>] 1'), /tok-invalid/);
+});
+
+test('entry context applies only to inline fragments, not complete listings or invalid values', async () => {
+  const hl = await createHighlighter();
+  const source = '[0_t => 1_t]: 1';
+  assert.match(inline(hl, source), /<span class="tok-scope">=&gt;<\/span>/);
+  assert.doesNotMatch(inline(hl, source), /tok-invalid/);
+  assert.match(code(hl, source), /<span class="tok-invalid">=&gt;<\/span>/);
+  assert.match(inline(hl, '[0_t => 1_t]: =>'), /:\s*<span class="tok-invalid">=&gt;<\/span>/);
+});
+
+test('inline and code rendering still work without the grammar', () => {
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import fs from 'node:fs';
+    import { syncBuiltinESMExports } from 'node:module';
+    fs.existsSync = () => false;
+    syncBuiltinESMExports();
+    const { createHighlighter } = await import('./src/lib/highlight.mjs');
+    const { inline, code } = await import('./src/lib/render.mjs');
+    const hl = await createHighlighter();
+    assert.equal(hl.provisional, true);
+    assert.equal(inline(hl, '[0_t => 1_t]: 1'), '<code class="nt">[0_t =&gt; 1_t]: 1</code>');
+    assert.match(code(hl, '[0_t => 1_t]: 1'), /data-highlight="none"/);
+    assert.doesNotMatch(code(hl, '[0_t => 1_t]: 1'), /tok-/);
+  `], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+});
 
 test('long exact rationals get compact, labelled displays without losing their exact form', () => {
   const formatted = formatValue(exactDrop);

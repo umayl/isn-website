@@ -36,7 +36,7 @@ export function code(hl, source, { won = [], label = null, file = null } = {}) {
   return `<pre class="code"${attrs}><code>${body}</code></pre>`;
 }
 
-export const inline = (hl, text) => `<code class="nt">${tokens(hl.lines(text)[0])}</code>`;
+export const inline = (hl, text) => `<code class="nt">${tokens(hl.lines(text, { inline: true })[0])}</code>`;
 
 function describeRun(r) {
   if (r.point) return `the point ${fmtNumber(r.ta)}`;
