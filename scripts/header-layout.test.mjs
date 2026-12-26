@@ -6,6 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { createHighlighter } from '../src/lib/highlight.mjs';
+import { inline, timeline } from '../src/lib/render.mjs';
 
 const dist = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
@@ -25,6 +27,40 @@ before(async () => {
   browser = await chromium.launch({ channel: process.env.BROWSER ?? (process.platform === 'win32' ? 'msedge' : 'chrome') });
 });
 after(async () => { await browser?.close(); await new Promise((ok) => server?.close(ok)); });
+
+test('timeline instant markers exclude a nearby distinct tick', () => {
+  const instantT = 1;
+  const nearbyT = instantT + 5e-10;
+  const a = {
+    frames: [{ t: instantT, keys: [], kind: 'reading' }],
+    entries: [{ index: 0, line: 1, endLine: 2, scopeText: '[1]', runs: [{ point: true, ta: instantT, a: 0.5, b: 0.5 }] }],
+    rows: [],
+    axis: {
+      min: 0,
+      max: 2,
+      ticks: [
+        { t: instantT, x: 0.5, label: '1' },
+        { t: nearbyT, x: (nearbyT / 2), label: 'near' },
+      ],
+      endpoints: [],
+    },
+  };
+  const hl = { lines: (text) => [[{ text, role: null }]] };
+  const html = timeline(hl, a, { source: 'x', shown: 'x' }, 0);
+  const ticks = [...html.matchAll(/<span data-tick="([^"]+)"([^>]*)>/g)]
+    .map(([, label, attrs]) => ({ label, instant: attrs.includes('data-instant') }));
+
+  assert.deepEqual(ticks, [
+    { label: '1', instant: true },
+    { label: 'near', instant: false },
+  ]);
+});
+
+test('timeline entry highlighting preserves malformed arrow errors', async () => {
+  const hl = await createHighlighter();
+  assert.doesNotMatch(inline(hl, '[xₜ ⇒ xₜ + 2ₜ] : { velocity: falling, }'), /tok-invalid/);
+  assert.match(inline(hl, '[0_t => 1_t]: =>'), /:\s*<span class="tok-invalid">=&gt;<\/span>/);
+});
 
 for (const mobile of [false, true]) {
   for (const width of [320, 390]) {
@@ -73,6 +109,372 @@ for (const mobile of [false, true]) {
     });
   }
 }
+
+for (const width of [320, 360, 375, 390]) {
+  test(`home timeline labels remain legible and scrubbable at ${width}px`, async () => {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}/`);
+      await page.evaluate(() => document.fonts.ready);
+      const layout = await page.evaluate(() => {
+        const labels = [...document.querySelectorAll('.hero .lane-mobile')].map((label) => {
+          const box = label.getBoundingClientRect();
+          const row = label.closest('.row').getBoundingClientRect();
+          const track = label.closest('.row').querySelector('.track').getBoundingClientRect();
+          const entry = label.querySelector('code');
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const fragments = [...range.getClientRects()].filter((rect) => rect.width && rect.height).map((rect) => ({
+            left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+          }));
+          const style = getComputedStyle(label);
+          return {
+            text: label.textContent.replace(/\s+/g, ' ').trim(),
+            entry: entry?.textContent.replace(/\s+/g, ' ').trim(),
+            invalid: entry?.querySelectorAll('.tok-invalid').length,
+            arrows: [...entry.querySelectorAll('.tok-scope')].map((token) => token.textContent).join(''),
+            fontSize: parseFloat(style.fontSize),
+            entryFontSize: parseFloat(getComputedStyle(entry).fontSize),
+            left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+            rowTop: row.top, rowBottom: row.bottom, trackTop: track.top, trackBottom: track.bottom,
+            width: label.clientWidth, scrollWidth: label.scrollWidth,
+            whiteSpace: style.whiteSpace, overflow: style.overflowX, fragments,
+          };
+        });
+        const refs = [...document.querySelectorAll('.hero-source .source-ref')].map((button) => {
+          const rect = button.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, height: rect.height, text: button.innerText, label: button.getAttribute('aria-label') };
+        });
+        const ticks = [...document.querySelectorAll('.hero .axis-labels span')].map((tick) => {
+          const rect = tick.getBoundingClientRect();
+          return { value: tick.dataset.tick, instant: tick.hasAttribute('data-instant'), left: rect.left, right: rect.right, visibility: getComputedStyle(tick).visibility };
+        });
+        const controls = [...document.querySelectorAll('.hero-band .controls button')].map((button) => {
+          const rect = button.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, top: rect.top, height: rect.height };
+        });
+        const values = [...document.querySelectorAll('.hero-source .readout dd > code')].map((code) => {
+          const box = code.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const fragments = [...range.getClientRects()].filter((rect) => rect.width && rect.height).map((rect) => ({
+            left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+          }));
+          return { text: code.textContent.trim(), left: box.left, right: box.right, top: box.top, bottom: box.bottom, fragments };
+        });
+        return {
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+          body: document.body.scrollWidth,
+          labels,
+          refs,
+          ticks,
+          controls,
+          values,
+          bigTTranslate: getComputedStyle(document.querySelector('.hero .big-t-at')).translate,
+        };
+      });
+      assert.equal(layout.document, width, JSON.stringify(layout));
+      assert.ok(layout.body <= width + 1, JSON.stringify(layout));
+      assert.ok(layout.labels.length, 'home chart has visible lane labels');
+      assert.deepEqual(layout.labels.map((label) => label.entry), [
+        '[xₜ ⇒ xₜ + 2ₜ] : { velocity: falling, }',
+        '[xₜ + 2ₜ ⇒] : { velocity: speed, mass: empty, }',
+        '[xₜ + 2ₜ] : { velocity: stopped, }',
+      ]);
+      for (const [index, label] of layout.labels.entries()) {
+        assert.equal(label.whiteSpace, 'normal', JSON.stringify(label));
+        assert.equal(label.overflow, 'visible', JSON.stringify(label));
+        assert.ok(label.fontSize >= 12.9, JSON.stringify(label));
+        assert.ok(label.entryFontSize >= 12.9, JSON.stringify(label));
+        assert.equal(label.invalid, 0, JSON.stringify(label));
+        if (index < 2) assert.match(label.arrows, /⇒/, JSON.stringify(label));
+        assert.ok(label.right <= width + 1 && label.scrollWidth <= label.width + 1, JSON.stringify(label));
+        assert.ok(label.bottom <= label.trackTop + 1, JSON.stringify(label));
+        assert.ok(label.fragments.length && label.fragments.every((rect) =>
+          rect.left >= label.left - 1 && rect.right <= label.right + 1 &&
+          rect.top >= label.top - 3 && rect.bottom <= label.bottom + 3), JSON.stringify(label));
+      }
+      assert.ok(layout.labels.every((label, index) => index === 0 || layout.labels[index - 1].rowBottom <= label.rowTop), JSON.stringify(layout.labels));
+      for (const ref of layout.refs) {
+        assert.ok(ref.left >= 0 && ref.right <= width + 1, JSON.stringify({ ref, layout }));
+        assert.ok(ref.height >= 44, JSON.stringify({ ref, layout }));
+        assert.match(ref.label, /^Show source line \d+ for /, JSON.stringify(ref));
+      }
+      const impact = layout.ticks.find((tick) => tick.value === '2');
+      const neighbors = ['1', '3'].map((value) => layout.ticks.find((tick) => tick.value === value));
+      assert.equal(impact?.instant, true, JSON.stringify(layout.ticks));
+      assert.equal(impact?.visibility, 'visible', JSON.stringify(layout.ticks));
+      assert.ok(neighbors.every((tick) => tick && (tick.right <= impact.left || tick.left >= impact.right)), JSON.stringify(layout.ticks));
+      assert.equal(layout.controls.length, 5, JSON.stringify(layout.controls));
+      assert.ok(layout.controls.every((button) =>
+        button.left >= 0 && button.right <= width + 1 && button.height >= 44), JSON.stringify(layout.controls));
+      assert.deepEqual(layout.values.map((value) => value.text), ['stopped', 'empty'], JSON.stringify(layout.values));
+      for (const value of layout.values) {
+        assert.ok(value.fragments.length <= 1 && value.fragments.every((rect) =>
+          rect.left >= value.left - 1 && rect.right <= value.right + 1 &&
+          rect.top >= value.top - 3 && rect.bottom <= value.bottom + 3), JSON.stringify(value));
+      }
+      assert.match(layout.bigTTranslate, /^0px(?: 0px)?$/);
+
+      await page.evaluate(() => {
+        const chart = document.querySelector('.hero .chart');
+        const event = new Event('selectstart', { bubbles: true, cancelable: true });
+        chart.dispatchEvent(event);
+        window.__chartSelectionWasPrevented = event.defaultPrevented;
+      });
+      assert.equal(await page.evaluate(() => window.__chartSelectionWasPrevented), true);
+      const prose = page.locator('.hero-text .lede');
+      await prose.scrollIntoViewIfNeeded();
+      const proseBox = await prose.boundingBox();
+      await page.mouse.move(proseBox.x + 3, proseBox.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(proseBox.x + Math.min(100, proseBox.width - 4), proseBox.y + 4, { steps: 4 });
+      await page.mouse.up();
+      assert.ok((await page.evaluate(() => getSelection().toString())).length > 0, 'normal page prose remains selectable');
+      await page.evaluate(() => getSelection().removeAllRanges());
+
+      const chart = page.locator('.hero .chart');
+      await chart.scrollIntoViewIfNeeded();
+      const drag = await page.evaluate(() => {
+        const figure = document.querySelector('.hero');
+        const chartRect = figure.querySelector('.chart').getBoundingClientRect();
+        const overlay = figure.querySelector('.overlay').getBoundingClientRect();
+        const frames = JSON.parse(figure.querySelector('script[data-frames]').textContent).frames;
+        return {
+          start: overlay.left + frames.find((frame) => frame.t === '1').x * overlay.width,
+          end: overlay.left + frames.find((frame) => frame.t === '2.1').x * overlay.width,
+          tap: overlay.left + frames.find((frame) => frame.t === '1.95').x * overlay.width,
+          y: chartRect.top + chartRect.height / 2,
+        };
+      });
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: drag.tap, y: drag.y }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(100);
+      const tapT = await page.evaluate(() => {
+        const figure = document.querySelector('.hero');
+        const frames = JSON.parse(figure.querySelector('script[data-frames]').textContent).frames;
+        return frames[Number(figure.querySelector('.scrub input').value)].t;
+      });
+      assert.equal(tapT, '2', `tap near the impact snaps at ${width}px`);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: drag.start, y: drag.y }] });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: [{ x: drag.start + (drag.end - drag.start) * i / 8, y: drag.y }],
+        });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      assert.equal(await page.evaluate(() => getSelection().toString()), '', 'touch scrubbing does not select chart text');
+      const input = page.locator('.hero .scrub input');
+      const touchT = await page.evaluate(() => {
+        const figure = document.querySelector('.hero');
+        const frames = JSON.parse(figure.querySelector('script[data-frames]').textContent).frames;
+        return frames[Number(figure.querySelector('.scrub input').value)].t;
+      });
+      assert.equal(touchT, '2.1', `touch drag at ${width}px`);
+      await input.focus();
+      await page.keyboard.press('Home');
+      assert.match(await input.getAttribute('aria-valuetext'), /t = −1:/);
+      const startTranslate = await page.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
+      await page.keyboard.press('End');
+      assert.match(await input.getAttribute('aria-valuetext'), /t = 5:/);
+      const endTranslate = await page.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
+      assert.match(startTranslate, /^0px(?: 0px)?$/);
+      assert.equal(endTranslate, startTranslate);
+
+      const scrollStart = await page.evaluate(() => scrollY);
+      const scrollPoint = await page.evaluate(() => {
+        const figure = document.querySelector('.hero');
+        const rect = figure.querySelector('.chart').getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      });
+      const tBeforeScroll = await input.inputValue();
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [scrollPoint] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: scrollPoint.x, y: scrollPoint.y - 100 }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(100);
+      assert.ok(await page.evaluate(() => scrollY) > scrollStart, `vertical swipe over the chart scrolls the page at ${width}px`);
+      assert.equal(await input.inputValue(), tBeforeScroll, `vertical swipe does not scrub at ${width}px`);
+    } finally { await context.close(); }
+  });
+}
+
+test('home readout stays readable with enlarged mobile text', async () => {
+  const width = 375;
+  const context = await browser.newContext({ viewport: { width, height: 812 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await page.evaluate(() => ({
+      rootFontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      values: [...document.querySelectorAll('.hero-source .readout dd > code')].map((code) => {
+        const box = code.getBoundingClientRect(), dd = code.parentElement.getBoundingClientRect();
+        return {
+          text: code.innerText.trim(),
+          left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+          ddLeft: dd.left, ddRight: dd.right, ddTop: dd.top, ddBottom: dd.bottom,
+        };
+      }),
+      refs: [...document.querySelectorAll('.hero-source .readout .source-ref')].map((button) => {
+        const rect = button.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, text: button.innerText };
+      }),
+      labels: [...document.querySelectorAll('.hero .lane-mobile')].map((label) => {
+        const box = label.getBoundingClientRect(), range = document.createRange();
+        range.selectNodeContents(label);
+        return {
+          left: box.left, right: box.right, top: box.top, bottom: box.bottom,
+          fragments: [...range.getClientRects()].filter((rect) => rect.width && rect.height).map((rect) => ({
+            left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+          })),
+        };
+      }),
+    }));
+    assert.ok(layout.rootFontSize >= 32, JSON.stringify(layout));
+    assert.equal(layout.document, width, JSON.stringify(layout));
+    assert.ok(layout.body <= width + 1, JSON.stringify(layout));
+    assert.deepEqual(layout.values.map((value) => value.text), ['stopped', 'empty'], JSON.stringify(layout.values));
+    for (const value of layout.values) {
+      assert.ok(value.left >= value.ddLeft - 1 && value.right <= value.ddRight + 1 &&
+        value.top >= value.ddTop - 1 && value.bottom <= value.ddBottom + 1, JSON.stringify(value));
+    }
+    assert.equal(layout.refs.length, 2, JSON.stringify(layout.refs));
+    for (const ref of layout.refs) assert.ok(ref.left >= 0 && ref.right <= width + 1, JSON.stringify(ref));
+    assert.ok(layout.labels.length && layout.labels.every((label) => label.fragments.length &&
+      label.fragments.every((rect) => rect.left >= label.left - 1 && rect.right <= label.right + 1 &&
+        rect.top >= label.top - 3 && rect.bottom <= label.bottom + 3)), JSON.stringify(layout.labels));
+  } finally { await context.close(); }
+});
+
+test('home timeline reflows at 200% text on 320px and 375px screens', async () => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 812 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      const layout = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('.hero .scopes .row')].map((row) => {
+          const box = row.getBoundingClientRect();
+          const track = row.querySelector('.track').getBoundingClientRect();
+          const label = row.querySelector('.lane-mobile'), labelBox = label.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const text = range.getBoundingClientRect();
+          return {
+            top: box.top, bottom: box.bottom, trackTop: track.top, trackBottom: track.bottom,
+            labelLeft: labelBox.left, labelRight: labelBox.right, labelTop: labelBox.top, labelBottom: labelBox.bottom,
+            textLeft: text.left, textRight: text.right, textTop: text.top, textBottom: text.bottom,
+            fontSize: parseFloat(getComputedStyle(label).fontSize),
+            text: label.textContent.replace(/\s+/g, ' ').trim(),
+          };
+        });
+        const impact = document.querySelector('.hero .axis-labels [data-instant]');
+        const impactBox = impact?.getBoundingClientRect();
+        const refs = [...document.querySelectorAll('.hero-source .readout .source-ref')].map((ref) => ref.getBoundingClientRect());
+        return {
+          rootFontSize: parseFloat(getComputedStyle(document.documentElement).fontSize),
+          document: document.documentElement.scrollWidth,
+          client: document.documentElement.clientWidth,
+          rows,
+          impact: impact?.textContent.trim(),
+          impactVisibility: impact && getComputedStyle(impact).visibility,
+          impactLeft: impactBox?.left,
+          impactRight: impactBox?.right,
+          refs: refs.map((rect) => ({ left: rect.left, right: rect.right })),
+        };
+      });
+      assert.ok(layout.rootFontSize >= 32, JSON.stringify(layout));
+      assert.ok(layout.document <= width + 1 && layout.client <= width, JSON.stringify(layout));
+      assert.equal(layout.rows.length, 3, JSON.stringify(layout));
+      assert.ok(layout.rows.every((row) => row.fontSize >= 25.8 &&
+        row.trackTop >= row.labelBottom - 1 && row.trackBottom <= row.bottom + 1 &&
+        row.textLeft >= row.labelLeft - 1 && row.textRight <= row.labelRight + 1 &&
+        row.textTop >= row.labelTop - 3 && row.textBottom <= row.labelBottom + 3), JSON.stringify(layout));
+      assert.ok(layout.rows.every((row, index) => index === 0 || layout.rows[index - 1].bottom <= row.top), JSON.stringify(layout.rows));
+      assert.equal(layout.impact, '2', JSON.stringify(layout));
+      assert.equal(layout.impactVisibility, 'visible', JSON.stringify(layout));
+      assert.ok(layout.refs.length === 2 && layout.refs.every((ref) => ref.left >= 0 && ref.right <= width + 1), JSON.stringify(layout.refs));
+      await page.evaluate(() => { window.scrollTo({ left: 100, top: window.scrollY, behavior: 'instant' }); });
+      assert.equal(await page.evaluate(() => scrollX), 0, `no horizontal page scroll at ${width}px with enlarged text`);
+    }
+  } finally { await context.close(); }
+});
+
+test('tablet and desktop entries are complete and arrows use contextual highlighting', async () => {
+  const page = await browser.newPage({ viewport: { width: 641, height: 900 } });
+  try {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [641, 768, 1024, 1200, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const entries = await page.locator('.hero .scopes .row').evaluateAll((rows) => rows.map((row) => {
+        const label = [...row.querySelectorAll('.lane-mobile, .lane-text')]
+          .find((el) => getComputedStyle(el).display !== 'none');
+        const box = label.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const rects = [...range.getClientRects()].filter((rect) => rect.width && rect.height);
+        return {
+          text: label.textContent.replace(/\s+/g, ' ').trim(),
+          invalid: label.querySelectorAll('.tok-invalid').length,
+          scopes: [...label.querySelectorAll('.tok-scope')].map((span) => span.textContent).join(''),
+          fits: rects.length > 0 && rects.every((rect) =>
+            rect.left >= box.left - 1 && rect.right <= box.right + 1 &&
+            rect.top >= box.top - 3 && rect.bottom <= box.bottom + 3),
+        };
+      }));
+      assert.equal(entries.length, 3, JSON.stringify({ width, entries }));
+      assert.ok(entries.every((entry) => entry.invalid === 0 && entry.fits && / : \{ .* \}$/.test(entry.text)), JSON.stringify({ width, entries }));
+      assert.ok(entries.slice(0, 2).every((entry) => entry.scopes.includes('⇒')), JSON.stringify({ width, entries }));
+      if (width <= 1200) {
+        const alignment = await page.evaluate(() => {
+          const track = document.querySelector('.hero .track').getBoundingClientRect();
+          const axis = document.querySelector('.hero .axis-labels').getBoundingClientRect();
+          return { left: Math.abs(track.left - axis.left), right: Math.abs(track.right - axis.right) };
+        });
+        assert.ok(alignment.left < 1 && alignment.right < 1, JSON.stringify({ width, alignment }));
+      }
+    }
+  } finally { await page.close(); }
+});
+
+test('home coordinate stays still on mobile but keeps its desktop motion', async () => {
+  const mobileContext = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+  const mobile = await mobileContext.newPage();
+  try {
+    await mobile.goto(`${origin}/`);
+    const input = mobile.locator('.hero .scrub input');
+    await input.focus();
+    await mobile.keyboard.press('Home');
+    const start = await mobile.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
+    await mobile.keyboard.press('End');
+    const end = await mobile.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
+    assert.match(start, /^0px(?: 0px)?$/);
+    assert.equal(end, start);
+  } finally { await mobileContext.close(); }
+
+  const desktop = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+  try {
+    await desktop.goto(`${origin}/`);
+    const input = desktop.locator('.hero .scrub input');
+    await input.focus();
+    await desktop.keyboard.press('Home');
+    const start = await desktop.locator('.hero .big-t-at').evaluate((el) => el.getBoundingClientRect().left);
+    await desktop.keyboard.press('End');
+    const end = await desktop.locator('.hero .big-t-at').evaluate((el) => el.getBoundingClientRect().left);
+    assert.ok(end > start + 10, JSON.stringify({ start, end }));
+  } finally { await desktop.close(); }
+});
 
 for (const [width, textScale] of [[320, 1], [375, 1], [414, 1], [320, 2]]) {
   test(`install section rules fit the mobile viewport at ${width}px and ${textScale}x text`, async () => {

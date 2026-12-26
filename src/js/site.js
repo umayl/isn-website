@@ -395,6 +395,7 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     drag = null;
     fig.removeAttribute('data-dragging');
   };
+  chart.addEventListener('selectstart', (e) => e.preventDefault());
   for (const target of [chart, fig.querySelector('.scrub')]) {
     target.addEventListener('pointerdown', begin);
     target.addEventListener('pointermove', move);

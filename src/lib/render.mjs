@@ -89,15 +89,15 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
   const active = new Set(f.keys.map((k) => k.entry));
   const marks = instants(a, ex);
   const src = ex.source.split('\n');
-  // A lane can carry its scope and body as written, clipped to its first run.
-  const laneText = (e) => {
+  // Show the complete scoped entry; mobile places it above the first run.
+  const laneText = (e, mobile = false) => {
     const r = e.runs[0];
     if (!r) return '';
-    const body = src.slice(e.line, e.endLine - 1).map((l) => l.trim()).join(' ').replace(/,$/, '');
+    const entry = src.slice(e.line - 1, e.endLine).map((line) => line.trim()).join(' ').replace(/,\s*$/, '');
     const box = r.point || r.openEnd ? `left:${pct(r.a)};right:0` : `left:${pct(r.a)};width:${pct(r.b - r.a)}`;
-    return `<span class="lane-text${r.point ? ' at-point' : ''}" aria-hidden="true" style="${box}">${inline(hl, e.scopeText)}${body ? ` ${inline(hl, body)}` : ''}</span>`;
+    return `<span class="${mobile ? 'lane-mobile' : 'lane-text'}${r.point ? ' at-point' : ''}" aria-hidden="true"${mobile ? '' : ` style="${box}"`}>${inline(hl, entry)}</span>`;
   };
-  const scopes = a.entries.map((e) => `<li class="row${active.has(e.index) ? ' is-active' : ''}" data-motion="scope" data-entry="${e.index}"><span class="row-label"><span class="line-no">${e.line}</span> <span class="row-scope">${inline(hl, e.scopeText)}</span></span><span class="track">${e.runs.map((r) => span(r, 'bar')).join('')}${laneText(e)}</span></li>`).join('\n');
+  const scopes = a.entries.map((e) => `<li class="row${active.has(e.index) ? ' is-active' : ''}" data-motion="scope" data-entry="${e.index}"><span class="row-label"><span class="line-no">${e.line}</span> <span class="row-scope">${inline(hl, e.scopeText)}</span></span>${laneText(e, true)}<span class="track">${e.runs.map((r) => span(r, 'bar')).join('')}${laneText(e)}</span></li>`).join('\n');
   const keys = a.rows.map((row) => `<li class="row" data-motion="scope"${row.name ? ` data-key="${esc(row.name)}"` : ''}><span class="row-label">${esc(row.name ?? 'value')}</span><span class="track">${row.segs.filter((s) => s.kind !== 'absent').map((s) => {
     const formatted = formatValue(s.text);
     const title = formatted.display === s.text
@@ -119,7 +119,10 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
     else gaps.push({ a: x, b: next });
   });
   const gapMarks = gaps.map((g) => `<i class="gap-span" style="left:${pct(g.a)};width:${pct(g.b - g.a)}"></i>`).join('');
-  const labels = a.axis.ticks.filter((t) => t.label).map((t) => `<span style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
+  const labels = a.axis.ticks.filter((t) => t.label).map((t) => {
+    const instant = marks.some((mark) => a.frames[mark.index].t === t.t) ? ' data-instant' : '';
+    return `<span data-tick="${esc(t.label)}"${instant} style="left:${pct(t.x)}">${esc(t.label)}</span>`;
+  }).join('');
   return `<div class="timeline">
 <div class="chart" role="img" aria-label="${esc(describe(a, ex))}">
 <p class="timeline-label" aria-hidden="true"><span>Line</span><span>Scope, in the order written</span></p>
