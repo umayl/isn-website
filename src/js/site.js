@@ -367,6 +367,10 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', live: e.pointerType !== 'touch' };
     if (drag.live) {
       stop();
+      if (e.currentTarget.classList.contains('scrub')) {
+        e.preventDefault();
+        input.focus({ preventScroll: true });
+      }
       e.currentTarget.setPointerCapture(e.pointerId);
       fig.setAttribute('data-dragging', '');
       show(indexAt(e.clientX), { user: true });

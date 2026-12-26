@@ -128,6 +128,22 @@ try {
     await context.close();
   }
 
+  {
+    const context = await browser.newContext({ viewport: { width: 1024, height: 900 }, hasTouch: true });
+    const page = await context.newPage();
+    try {
+      await page.goto(origin + '/');
+      const input = page.locator('#ball-t');
+      await input.scrollIntoViewIfNeeded();
+      const box = await input.boundingBox();
+      await page.mouse.click(box.x + box.width * .3, box.y + box.height / 2);
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'ball-t', 'mouse click focuses slider on a touch-capable device');
+      const before = Number(await input.inputValue());
+      await page.keyboard.press('ArrowRight');
+      assert.equal(Number(await input.inputValue()), before + 1, 'keyboard follows a mouse click on a touch-capable device');
+    } finally { await context.close(); }
+  }
+
   for (const width of [320, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true });
     const page = await context.newPage();
