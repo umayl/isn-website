@@ -152,12 +152,23 @@ test('roadmap groups status without repeated item labels and keeps evidence acce
   assert.equal((body.match(/href="mailto:oladapo\.oye@proton\.me"/g) ?? []).length, 1);
 });
 
-test('public status separates published work from unchecked demonstrations', () => {
+test('public status reflects the tested demonstrations and their limits', () => {
   assert.deepEqual(evidence.map((item) => item.id), ['two-counters']);
-  assert.match(next.find((item) => item.id === 'demos-migration').text, /Collatz.*FRET.*unchecked/);
+  const demo = evidence[0];
+  assert.match(demo.text, /Collatz.*1 through 1,000.*no proof.*beyond/);
+  assert.match(demo.text, /FRET.*enumerated short traces up to length three/);
+  assert.ok(demo.tests.includes('collatz_every_start_up_to_the_horizon_reaches_one'));
+  assert.ok(demo.tests.includes('fret_fsm_monitors_agree_with_fret_on_every_short_trace'));
+  assert.ok(!next.some((item) => item.id === 'demos-migration'));
+  assert.doesNotMatch(chapters.find((chapter) => chapter.id === 'evidence').lede, /unchecked|reconsideration/);
+  assert.match(horizon.find((item) => item.id === 'assurance').how, /FRET.*compared with FRET formulas in tests/);
+  const history = projects.find((project) => project.repo === 'isn').releases.find((item) => item.title === 'Hard demonstrations: two counters, Collatz and NASA FRET');
+  assert.ok(history.entries.some((item) => /now ticks them again/.test(item.text) && item.commits.includes('84c75880d41d9f03c4c6f75ece657c9f36d94115')));
+  assert.ok(history.entries.every((item) => !/current roadmap leaves.*unchecked/.test(item.text)));
   assert.ok(now.some((item) => item.id === 'lean' && !item.pending));
   assert.ok(!now.some((item) => item.id === 'exact'));
-  assert.match(now.find((item) => item.id === 'spec-as-tests').text, /broader README example coverage unchecked/);
+  assert.match(now.find((item) => item.id === 'spec-as-tests').text, /section II examples.*tested.*coverage remains unchecked/);
+  assert.ok(now.find((item) => item.id === 'spec-as-tests').backing.some((item) => item.section === 'I.G' && item.tick.startsWith('II:')));
   assert.match(PROJECTS.find((item) => item.name === 'VISN').state, /Lanes and Orbit/);
   assert.match(PROJECTS.find((item) => item.name === 'Editor support').state, /client/);
   for (const [repo, title] of [['isn', 'Proofs in Lean, and the next optimisations planned'], ['visn', 'Lanes and Orbit']]) {
@@ -184,6 +195,15 @@ test('diagnostic and benchmark status distinguishes existing work from plans', (
   assert.match(body, /partial probes exist, but the project makes no claim about speed/);
   assert.match(next.find((item) => item.id === 'benchmarks').text, /Partial probes.*do not establish overall speed or scale/);
   assert.match(scale.caveat, /Partial benchmark probes exist.*do not establish overall speed/);
+  assert.match(next.find((item) => item.id === 'diagnostics').text, /likely-typo warnings are already built/);
+  assert.doesNotMatch(support.why.join(' '), /Next items.*the language server/);
+});
+
+test('VISN animation describes explicit inputs, not value-position paths', () => {
+  const item = now.find((entry) => entry.id === 'visn');
+  assert.match(item.text, /explicit inputs animate keys/);
+  assert.ok(item.backing.every((entry) => !/Paths inside values/.test(entry.tick)));
+  assert.match(horizon.find((entry) => entry.id === 'media').how, /explicit inputs to animate keys/);
 });
 
 test('workbench status distinguishes a public branch from a released app', () => {

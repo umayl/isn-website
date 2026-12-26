@@ -47,9 +47,9 @@ export const projects = [
         date: '2026-12-25', state: 'merged', title: 'Hard demonstrations: two counters, Collatz and NASA FRET',
         entries: [
           { text: 'The two-counter construction of README VIII.I runs on a machine that halts (it halts at step 10) and one that does not, using the README\'s streams verbatim.', commits: ['90a80637c341f101b25a42f077d341b3d935f75f', '2b5ff9b084c85848b962e61d877873f18d9853b4'] },
-          { text: 'The original Collatz probe reported starts up to 1000 and unproven beyond its horizon. After implicit t was removed, the current roadmap leaves the demonstration unchecked pending reconsideration.', commits: ['b842acd3edeb71537ac0ae4866dd462ffbe4d483', '79bd2133d3f534a72215f5d37ac2b61c500f034e'] },
-          { text: 'The 13 requirements of NASA FRET\'s finite-state-machine case study were written as ISN monitors and compared with FRET formulas. The current roadmap leaves this demonstration unchecked pending reconsideration after the coordinate change.', commits: ['b602e93b97d5010ef5a08bc4707dffcbd8fc2ec2'] },
-          { text: 'The README reported all three, and the roadmap ticked them at the time. The later roadmap unticks Collatz and FRET.', commits: ['523d2d574d42d14fa396be15dabc840cd3dbe08a', '524ca21bd5b1583bf3c0bbc45a9e76cb5a9fc09c', '746a8591e8c93d9f3f9db557ceed1836ea590149'] },
+          { text: 'The Collatz probe was checked for starts up to 1000; no proof is claimed beyond that range. The current roadmap ticks the demonstration.', commits: ['b842acd3edeb71537ac0ae4866dd462ffbe4d483', '79bd2133d3f534a72215f5d37ac2b61c500f034e'] },
+          { text: 'The 13 requirements of NASA FRET\'s finite-state-machine case study were written as ISN monitors and compared with FRET formulas. The current roadmap ticks this demonstration.', commits: ['b602e93b97d5010ef5a08bc4707dffcbd8fc2ec2'] },
+          { text: 'The roadmap originally ticked all three, later unticked Collatz and FRET after the coordinate change, and now ticks them again.', commits: ['523d2d574d42d14fa396be15dabc840cd3dbe08a', '524ca21bd5b1583bf3c0bbc45a9e76cb5a9fc09c', '746a8591e8c93d9f3f9db557ceed1836ea590149', '84c75880d41d9f03c4c6f75ece657c9f36d94115'] },
         ],
       },
       {

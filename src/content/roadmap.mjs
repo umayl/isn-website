@@ -8,7 +8,7 @@
 //   now      demonstrably available today: every item names the ROADMAP.md
 //            ticks (and the row of the status table) that back it, at the
 //            published core roadmap. Site examples use the separate reader
-//            revision in isn-rev.
+//            revision in isn-rev; project status can be newer than that pin.
 //   next     planned work on ROADMAP.md, not ticked, not a promised delivery.
 //            `progress` notes work that is committed but not merged or ticked.
 //   horizon  aspiration. Every use case names the ISN properties (PROPERTIES)
@@ -56,16 +56,16 @@ export const questions = [
   { layer: 'The workbench', question: 'What if visualization, verification, and interaction are not additional features of a language, but different queries over the same mathematical object?', link: { anchor: 'workbench', label: 'The workbench plan' } },
 ];
 
-// 03. Evidence: the ticked harder demonstration in ROADMAP I.H.
+// 03. Evidence: the ticked harder demonstrations in ROADMAP I.H.
 const DEMOS = 'https://github.com/umayl/isn';
 export const evidence = [
   {
     id: 'two-counters',
-    title: 'A two-counter machine, built from streams',
-    text: 'The construction of README VIII.I runs a machine that halts after 10 steps, and one that never halts: it matches a direct simulation for 100 steps, and a search for its halting step ends unfinished when the budget runs out, never with a wrong answer.',
-    readme: { label: 'README VIII.I', anchor: 'viiii-two-counters' },
-    files: [{ label: 'two_counters_halts.isn', href: DEMOS }, { label: 'two_counters_runs.isn', href: DEMOS }],
-    tests: ['two_counters_halting_machine', 'two_counters_machine_that_runs'],
+    title: 'Two counters, Collatz and FRET',
+    text: 'The two-counter construction runs a machine that halts after 10 steps and one that does not halt within the tested search. The Collatz probe is checked for starts 1 through 1,000; no proof is claimed beyond that range. Requirement monitors for NASA FRET’s finite-state-machine case study are compared with FRET formulas, including enumerated short traces up to length three.',
+    readme: { label: 'README VIII.I and V.H', anchor: 'viiii-two-counters' },
+    files: [{ label: 'two_counters_halts.isn', href: DEMOS }, { label: 'two_counters_runs.isn', href: DEMOS }, { label: 'collatz.isn', href: DEMOS }, { label: 'fret_fsm.isn', href: DEMOS }],
+    tests: ['two_counters_halting_machine', 'two_counters_machine_that_runs', 'collatz_every_start_up_to_the_horizon_reaches_one', 'fret_fsm_conditions_agree_with_fret', 'fret_fsm_timings_agree_with_fret', 'fret_fsm_monitors_agree_with_fret_on_every_short_trace'],
   },
 ];
 export const evidenceTests = DEMOS;
@@ -215,22 +215,22 @@ export const now = [
   {
     id: 'spec-as-tests',
     title: 'A specification checked by tests',
-    text: 'The ball and its provenance column in section I are tested. The roadmap leaves broader README example coverage unchecked, including examples needing reconsideration after the coordinate change.',
+    text: 'The ball and its provenance column in section I and the section II examples named in the roadmap are tested. Broader README example coverage remains unchecked.',
     status: 'ISN',
     backing: [
       { section: 'I.G', anchor: 'ig-the-readme-as-a-test-suite', tick: 'I: the ball and its provenance column' },
+      { section: 'I.G', anchor: 'ig-the-readme-as-a-test-suite', tick: 'II: `signal`; the per-key table; `boost`; `sensor`, `yaw` and `ramp`; `late`; exact `0.1 + 0.2`; operator precedence (`-x²`, `2^3^2`)' },
     ],
   },
   {
     id: 'visn',
     title: 'Views written in the notation itself',
-    text: 'VISN is a vocabulary, not a syntax: marks (dot, line, text) and keys x, y, z, x2, y2, z2, size, fill and text, enough for 3D. A view reads at a coordinate into a scene that any renderer can draw without knowing ISN. Families draw one mark per point of a list; paths inside values animate keys.',
+    text: 'VISN is a vocabulary, not a syntax: marks (dot, line, text) and keys x, y, z, x2, y2, z2, size, fill and text, enough for 3D. A view reads at a coordinate into a scene that any renderer can draw without knowing ISN. Families draw one mark per point of a list; explicit inputs animate keys.',
     status: 'VISN',
     backing: [
       { section: 'III', anchor: 'iii-visn', tick: 'Keys mark (dot, line, text), x, y, z, x2, y2, z2, size, fill, text' },
       { section: 'III', anchor: 'iii-visn', tick: 'Views as ordinary ISN streams that read the model by calls' },
       { section: 'III', anchor: 'iii-visn', tick: 'Scenes at a coordinate, and families spread over a value input' },
-      { section: 'III', anchor: 'iii-visn', tick: 'Paths inside values for animated properties' },
       { section: 'III', anchor: 'iii-visn', tick: 'A scene format the workbench can draw without knowing ISN' },
     ],
   },
@@ -265,7 +265,7 @@ export const next = [
   {
     id: 'diagnostics',
     title: 'Warnings, hints and profiles',
-    text: 'Lines that never win, gaps, likely typos, unlike units. Hints offered only when the rewrite provably changes no reading. Profiles that only tighten: strict, requirements (where overlapping, conflicting outputs are errors) and flight (bounded look-back, every free name bound).',
+    text: 'Lines that never win, gaps and unlike units; likely-typo warnings are already built. Hints offered only when the rewrite provably changes no reading. Profiles that only tighten: strict, requirements (where overlapping, conflicting outputs are errors) and flight (bounded look-back, every free name bound).',
     roadmap: [{ label: 'I.C Check', anchor: 'ic-check' }],
   },
   {
@@ -317,12 +317,6 @@ export const next = [
     title: 'The rest of the proofs',
     text: 'Four statements of README VIII are not machine-checked yet: equal readings in any order for scopes disjoint only within the parent (checked so far for winners, and for scopes disjoint outright), the memo bound on distinct self-reads, the undecidability of two-counter halting (Minsky, 1967, cited and not mechanised), and the sort and sweep of the static checks with their O(n log n) bound.',
     roadmap: [{ label: 'VI Proofs', anchor: 'vi-proofs' }],
-  },
-  {
-    id: 'demos-migration',
-    title: 'Revisit the Collatz and FRET demonstrations',
-    text: 'The earlier demonstrations need reconsideration after the removal of implicit `t`. ROADMAP I.H leaves the Collatz probe and NASA FRET requirement monitors unchecked pending that work; their historical results are not current validation.',
-    roadmap: [{ label: 'I.H Harder demonstrations', anchor: 'ih-harder-demonstrations' }],
   },
 ];
 
@@ -396,7 +390,7 @@ export const horizon = [
     domain: 'Music, animation and game timelines',
     title: 'One notation for the score, the keyframe and the cue.',
     faces: 'Piano rolls, keyframe editors, cue sheets and game event timelines are the same idea, held in incompatible tools.',
-    how: 'VISN paths animate any key, including z for 3D, and views are written in the notation they draw. The roadmap commits to building a piano roll, animation keyframes and a timing diagram from one built-in view without new syntax, and treats failure as refuting the design.',
+    how: 'VISN uses explicit inputs to animate keys, including z for 3D, and views are written in the notation they draw. The roadmap commits to building a piano roll, animation keyframes and a timing diagram from one built-in view without new syntax, and treats failure as refuting the design.',
     properties: ['views', 'hybrid', 'exact'],
     firstStep: [{ label: 'III six pictures', anchor: 'iii-visn' }],
   },
@@ -423,7 +417,7 @@ export const horizon = [
     domain: 'Verification and certification evidence',
     title: 'Traceability as a by-product, not a deliverable.',
     faces: 'Safety standards in the spirit of DO-178C and ISO 26262 ask for traceability from requirement to behaviour, and evidence that the tools mean what they say. Producing it is often most of the cost.',
-    how: 'Provenance already ties each value to its line. Requirement monitors are ordinary streams; the earlier FRET comparison needs reconsideration after the explicit-coordinate migration. Published Lean work checks properties of a mathematical model of the semantics, not the Rust reader. Next come the remaining proof gaps and ever / never queries with an honest unproven outcome. This is a research direction; ISN is not qualified or certified under any standard.',
+    how: 'Provenance already ties each value to its line. Requirement monitors are ordinary streams; the FRET case-study monitors are compared with FRET formulas in tests. Published Lean work checks properties of a mathematical model of the semantics, not the Rust reader. Next come the remaining proof gaps and ever / never queries with an honest unproven outcome. This is a research direction; ISN is not qualified or certified under any standard.',
     properties: ['provenance', 'proofs', 'outcomes', 'layers'],
     firstStep: [{ label: 'VI Proofs', anchor: 'vi-proofs' }, { label: 'I.D ever / never', anchor: 'id-queries' }],
   },
@@ -556,7 +550,7 @@ export const support = {
   sponsorUrl: null,
   why: [
     'ISN is designed and written by one person, Oladapo Oyelaja, in public and under the MIT licence. Every commit in its repositories so far is by that one author. There is no company behind it and no funding today.',
-    'Support funds the work this page lays out: the Next items on the roadmap (the workbench, views you can drag, the language server, the remaining proofs, benchmarks) and the research toward the Horizon use cases. It buys time to build, test and publish that work in the open, under the same rule that nothing is ticked until a test reproduces it.',
+    'Support funds the work this page lays out: the Next items on the roadmap (the workbench, views you can drag, further editor integration, the remaining proofs, benchmarks) and the research toward the Horizon use cases. It buys time to build, test and publish that work in the open, under the same rule that nothing is ticked until a test reproduces it.',
   ],
   contact: {
     label: 'Get in touch',
@@ -582,7 +576,7 @@ export const mailto = (topic) => `mailto:${support.contact.email}?subject=${enco
 export const chapters = [
   { id: 'questions', number: '01', kicker: 'Three questions', title: 'One structure, three layers.', lede: 'ISN, VISN and the workbench each answer one question about the same object.', render: 'questions' },
   { id: 'problem', number: '02', kicker: 'The problem', title: 'The world is hybrid. Our notations are not.', lede: 'Thermostats click, rockets stage, hearts beat, markets open. Change is smooth and sudden at once, and the tools we describe it with take one side.', render: 'problem' },
-  { id: 'evidence', number: '03', kicker: 'Evidence', title: 'Hard problems, already run.', lede: 'A demonstration reproduced by named tests in the reader\'s test suite. Collatz and FRET remain unchecked pending reconsideration.', render: 'evidence' },
+  { id: 'evidence', number: '03', kicker: 'Evidence', title: 'Hard problems, already run.', lede: 'Demonstrations reproduced by named tests in the reader\'s test suite, with their limits.', render: 'evidence' },
   { id: 'status', number: '04', kicker: 'Status', title: 'What is built today.', lede: 'Each row follows the roadmap, which ticks an item only when a test reproduces it.', render: 'statusTable' },
   { id: 'workbench', number: '05', kicker: 'The workbench', title: 'Visualization, verification, interaction: one object.', lede: 'In development, with prototype source on the public wb-fluid branch; no app is released or deployed.', render: 'workbench' },
   { id: 'tiers', number: '06', kicker: 'Now, Next, Horizon', title: 'Built, planned, imagined.', lede: 'Three project-status categories, distinguished by what is built—not ISN time operators.', body: ['The brackets are a visual shorthand: `[a ⇒ b]` marks a closed span, `[a ⇒]` a start whose end is inherited from its parent, and `[⇒]` the whole parent span. These are schematic shapes, not complete executable ISN entries; an entry also needs `: value`. Here they label project status only: Now is built and tested, Next is planned but not ticked, and Horizon is aspirational. `[⇒]` means the enclosing span, not inherently infinity.'], render: ['now', 'next'] },

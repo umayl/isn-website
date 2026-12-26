@@ -148,7 +148,7 @@ ${evidence.map((e) => `<li id="evidence-${e.id}" data-motion="section">
 <details><summary>Test names</summary><p class="tests">${e.tests.map((t) => `<code>${esc(t)}</code>`).join(', ')}.</p></details>
 </li>`).join('\n')}
 </ol>
-<p class="source">The named tests are in <code>tests/demos.rs</code> in the ${link(evidenceTests, 'repository')}; this demonstration is ticked under ${esc(evidenceBacking.label)}.</p>`;
+<p class="source">The named tests are in <code>tests/demos.rs</code> in the ${link(evidenceTests, 'repository')}; these demonstrations are ticked under ${esc(evidenceBacking.label)}.</p>`;
 
 const workbenchPlan = (c) => {
   const ref = (s) => link(s.doc === 'readme' ? readmeAt(s.anchor) : roadmapAt(s.anchor), s.label);
