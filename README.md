@@ -57,6 +57,8 @@ The build reads these environment variables:
 
 Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the binary's hash. A rebuild with the same reader runs nothing; a new reader starts with an empty cache.
 
+Project-status and historical changelog descriptions are checked separately against the published repositories; they can describe work newer than `isn-rev`. The reader pin controls site example verification, not the date of those status descriptions.
+
 ## Community views
 
 [`/library/`](https://isn-lang.org/library/) is built from `static/community-index.json`, also served at `/community-index.json`; neither the page nor its build-time consumer calls the GitHub API. It lists public repositories tagged `visn-view` with a detected open licence, recording each regular `.isn` file's commit, licence, stars, owner avatar and `isn check` result. Avatars are self-hosted. A passing check does not certify VISN vocabulary or suitability.

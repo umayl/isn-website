@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { examples } from '../src/content/examples.mjs';
-import { chapters, evidence, evidenceTests, readmeAt, roadmapAt, support } from '../src/content/roadmap.mjs';
+import { chapters, evidence, evidenceTests, horizon, limits, next, now, readmeAt, roadmapAt, scale, support, workbench } from '../src/content/roadmap.mjs';
+import { projects } from '../src/content/changelog.mjs';
+import { PROJECTS } from '../src/content/status.mjs';
 import { shell } from '../src/layout.mjs';
 import { coordinateText, coordinates, formatValue, queryFor, shownQueryFor } from '../src/lib/isn.mjs';
 import { isGitHubFileView } from '../src/lib/checks.mjs';
 import { frameData, readout, readoutRows, readingsTable, valueMarkup, valueText } from '../src/lib/render.mjs';
+import changelogPage from '../src/pages/changelog.mjs';
+import ecosystemPage from '../src/pages/ecosystem.mjs';
 import roadmapPage from '../src/pages/roadmap.mjs';
 
 const exactDrop = examples.drop.readings.find((reading) => reading.at === '2.999').key;
@@ -142,9 +146,62 @@ test('roadmap groups status without repeated item labels and keeps evidence acce
   assert.match(body, /id="horizon-medical"[\s\S]*?<p class="caveat">No clinical validation exists or is claimed\.<\/p>\s*<details>/);
   assert.match(body, /id="next-workbench"[^>]*>\s*<p class="target-context">Next:/);
   assert.match(body, /class="bracket-label" aria-hidden="true"/);
-  assert.match(body, /id="now-lean"[\s\S]*?not yet merged to the pinned public revision/);
+  assert.match(body, /id="now-lean"[\s\S]*?Published Lean 4 proofs/);
+  assert.doesNotMatch(body, /Next: local and unmerged/);
   assert.equal(evidenceTests, 'https://github.com/umayl/isn');
   assert.equal((body.match(/href="mailto:oladapo\.oye@proton\.me"/g) ?? []).length, 1);
+});
+
+test('public status separates published work from unchecked demonstrations', () => {
+  assert.deepEqual(evidence.map((item) => item.id), ['two-counters']);
+  assert.match(next.find((item) => item.id === 'demos-migration').text, /Collatz.*FRET.*unchecked/);
+  assert.ok(now.some((item) => item.id === 'lean' && !item.pending));
+  assert.ok(!now.some((item) => item.id === 'exact'));
+  assert.match(now.find((item) => item.id === 'spec-as-tests').text, /broader README example coverage unchecked/);
+  assert.match(PROJECTS.find((item) => item.name === 'VISN').state, /Lanes and Orbit/);
+  assert.match(PROJECTS.find((item) => item.name === 'Editor support').state, /client/);
+  for (const [repo, title] of [['isn', 'Proofs in Lean, and the next optimisations planned'], ['visn', 'Lanes and Orbit']]) {
+    const release = projects.find((project) => project.repo === repo).releases.find((item) => item.title === title);
+    assert.equal(release.state, 'merged');
+    assert.ok(release.entries.every((entry) => entry.commits?.every((hash) => /^[0-9a-f]{40}$/.test(hash))));
+  }
+});
+
+test('editor status distinguishes existing quick fixes from remaining coverage', () => {
+  const { body } = ecosystemPage({ base: '/', rev: '5792e35', jsonDoc: 'https://github.com/umayl/isn' });
+  const editor = body.match(/<section class="section project"[^>]*aria-labelledby="vscode">([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(editor);
+  assert.match(editor, /class="state-list built">[\s\S]*?quick fixes from .*?diagnostics that provide them.*?versioned edits/);
+  assert.match(editor, /class="state-list planned">[\s\S]*?broader diagnostic and quick-fix coverage/);
+  assert.doesNotMatch(editor, /server-side quick fixes, and Marketplace publication/);
+});
+
+test('diagnostic and benchmark status distinguishes existing work from plans', () => {
+  const state = PROJECTS.find((item) => item.name === 'ISN').state;
+  assert.match(state, /Some warnings exist; further warnings, hints, info and queries remain planned/);
+  assert.ok(limits.some((item) => /Some warnings exist; further warnings, hints, info/.test(item)));
+  const { body } = ecosystemPage({ base: '/', rev: '5792e35', jsonDoc: 'https://github.com/umayl/isn' });
+  assert.match(body, /partial probes exist, but the project makes no claim about speed/);
+  assert.match(next.find((item) => item.id === 'benchmarks').text, /Partial probes.*do not establish overall speed or scale/);
+  assert.match(scale.caveat, /Partial benchmark probes exist.*do not establish overall speed/);
+});
+
+test('workbench status distinguishes a public branch from a released app', () => {
+  const state = PROJECTS.find((item) => item.name === 'The workbench').state;
+  assert.match(state, /public on the wb-fluid branch.*No app is released or deployed/);
+  assert.match(workbench.state, /public on the wb-fluid branch.*no app is released or deployed/);
+  assert.match(workbench.progress, /older core.*do not demonstrate current ISN semantics/);
+  assert.match(next.find((item) => item.id === 'workbench').progress, /public on the wb-fluid branch.*No app is released or deployed/);
+  for (const id of ['twins', 'education']) {
+    assert.ok(horizon.find((item) => item.id === id).unresolved.some((item) => /public on wb-fluid.*no app is released or deployed/.test(item)));
+  }
+  const release = projects.find((project) => project.repo === 'isn-workbench').releases.find((item) => item.title === 'A first runnable slice');
+  assert.equal(release.state, 'committed');
+  assert.ok(release.entries.every((entry) => entry.commits?.every((hash) => /^[0-9a-f]{40}$/.test(hash))));
+  const history = changelogPage().body;
+  assert.match(history, /Published branch/);
+  assert.match(history, /https:\/\/github\.com\/umayl\/isn-workbench\/commit\/a46f5db4f30a765ff988451009733b4cc31903d4/);
+  assert.doesNotMatch(history, /Committed locally; not yet on GitHub/);
 });
 
 test('GitHub documentation links land on repository home pages', () => {

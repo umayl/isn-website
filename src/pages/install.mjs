@@ -50,9 +50,9 @@ ${terminal([`isn json < request.json`], null, { label: 'Read command' })}
 </li>
 <li class="section" data-motion="section">
 <h2 id="editor">Editor support</h2>
-<p>What exists today is highlighting: a TextMate grammar for ${nt('.isn')} files in <a href="https://github.com/umayl/vscode-isn">umayl/vscode-isn<span class="ext" aria-hidden="true">↗</span></a>, tested by 177 scope assertions. The same grammar highlights every sample on this site. The VS Code extension that carries it is not on the Marketplace yet; build it from the repository and install the package it makes:</p>
+<p>The TextMate grammar in <a href="https://github.com/umayl/vscode-isn">umayl/vscode-isn<span class="ext" aria-hidden="true">↗</span></a> highlights ${nt('.isn')} files; a version of it highlights samples on this site. The extension is not on the Marketplace yet; build it from the repository and install the package it makes:</p>
 ${terminal(['npm ci', 'npm run package', 'code --install-extension isn-0.1.0.vsix'], null, { label: 'Extension commands' })}
-<p><span class="badge">Next</span> Squiggles, hovers and quick fixes, through ${nt('isn lsp')}: a language server that translates the Language Server Protocol to the core's ${nt('api::respond')} and adds nothing of its own, so an editor shows exactly what ${nt('isn check')} prints. Planned, not built: <a href="${c.roadmap}">ROADMAP.md, V. Editor support<span class="ext" aria-hidden="true">↗</span></a>.</p>
+<p>The extension can also launch a locally installed ${nt('isn lsp')}. Put a compatible executable on the extension host's PATH or set ISN: Server Path; highlighting works without it. Diagnostics and other features depend on the server's capabilities; dynamic hover requires an explicit coordinate. The current server offers quick fixes for diagnostics that provide them when the client supports versioned edits; broader coverage remains planned. See the extension README for setup and <a href="${c.roadmap}">ROADMAP.md, V. Editor support<span class="ext" aria-hidden="true">↗</span></a> for remaining integration.</p>
 </li>
 <li class="section" data-motion="section">
 <h2 id="visn">VISN, optionally</h2>

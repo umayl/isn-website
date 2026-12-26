@@ -2,8 +2,8 @@ import { STATES, checked, commitUrl, projects, timeline } from '../content/chang
 import { esc } from '../lib/render.mjs';
 
 // One time axis, a lane per project. State is drawn as line grammar, never
-// as colour alone: deployed is a filled mark, merged a solid rule, committed
-// a hairline, in progress a dotted rule; each also says its state in words.
+// as colour alone: deployed is a filled mark, merged a solid rule, a public
+// branch a hairline, in progress a dotted rule; each also says its state.
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const SHORT = MONTHS.map((m) => m.slice(0, 3));
 const parts = (iso) => iso.split('-').map(Number);
@@ -86,7 +86,7 @@ ${gap > 7 ? `<p class="day-gap" aria-hidden="true">${gap} days</p>` : ''}
 <header class="page-head">
 <p class="kicker">Changelog</p>
 <h1>What changed, and when</h1>
-<p class="lede">What changed in each project, from its git history, newest first. Merged work links to its commits on GitHub; work committed only locally lists its hashes without a link.</p>
+<p class="lede">What changed in each project, from its git history, newest first. Work published on a branch or merged to main links to its commits on GitHub.</p>
 <p>Checked on ${longDate(checked)}; the latest entry is from ${longDate(latest.date)}.</p>
 </header>
 ${overview()}

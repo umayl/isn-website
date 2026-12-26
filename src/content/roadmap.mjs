@@ -7,6 +7,7 @@
 // Three tiers, and nothing moves between them by wording alone:
 //   now      demonstrably available today: every item names the ROADMAP.md
 //            ticks (and the row of the status table) that back it, at the
+//            published core roadmap. Site examples use the separate reader
 //            revision in isn-rev.
 //   next     planned work on ROADMAP.md, not ticked, not a promised delivery.
 //            `progress` notes work that is committed but not merged or ticked.
@@ -39,7 +40,7 @@ export const TIERS = {
 export const hero = {
   kicker: 'Roadmap',
   title: 'Every value, accounted for.',
-  lede: 'ISN describes smooth and sudden change in one notation, and names the line behind every value. Explore what is built, what is planned, and the evidence behind it.',
+  lede: 'ISN describes smooth and sudden change in one notation, and names the line behind every value. Status reflects published repositories checked on 26 December 2026 and can be newer than the reader pinned for this site’s examples.',
 };
 
 export const mission = {
@@ -55,8 +56,7 @@ export const questions = [
   { layer: 'The workbench', question: 'What if visualization, verification, and interaction are not additional features of a language, but different queries over the same mathematical object?', link: { anchor: 'workbench', label: 'The workbench plan' } },
 ];
 
-// 03. Evidence: the harder demonstrations (ROADMAP I.H, ticked), each with
-// the tests in umayl/isn tests/demos.rs that run it.
+// 03. Evidence: the ticked harder demonstration in ROADMAP I.H.
 const DEMOS = 'https://github.com/umayl/isn';
 export const evidence = [
   {
@@ -67,28 +67,13 @@ export const evidence = [
     files: [{ label: 'two_counters_halts.isn', href: DEMOS }, { label: 'two_counters_runs.isn', href: DEMOS }],
     tests: ['two_counters_halting_machine', 'two_counters_machine_that_runs'],
   },
-  {
-    id: 'collatz',
-    title: 'Collatz, from every start up to 1000',
-    text: 'The Collatz stream reaches 1 from every start from 1 to 1000; the longest, from 871, takes 178 steps. Beyond 1000 the answer is reported as unproven, not as true.',
-    files: [{ label: 'collatz.isn', href: DEMOS }],
-    tests: ['collatz_every_start_up_to_the_horizon_reaches_one'],
-  },
-  {
-    id: 'fret',
-    title: 'Requirement monitors, checked against NASA FRET',
-    text: 'Monitors for the 13 requirements of the finite-state-machine case study published with NASA\'s open-source FRET tool agree with the past-time formulas FRET generates for them, checked in the three ways README V.H describes. A public case study, used openly; not a partnership.',
-    readme: { label: 'README V.H', anchor: 'vh-requirement-monitors' },
-    files: [{ label: 'fret_fsm.isn', href: DEMOS }],
-    tests: ['fret_fsm_conditions_agree_with_fret', 'fret_fsm_timings_agree_with_fret', 'fret_fsm_monitors_agree_with_fret_on_every_short_trace'],
-  },
 ];
 export const evidenceTests = DEMOS;
 export const evidenceBacking = { label: 'ROADMAP I.H, Harder demonstrations', anchor: 'ih-harder-demonstrations' };
 
 // 05. The workbench plan (absorbs the old /workbench/ page).
 export const workbench = {
-  state: 'In development. A Flutter application for desktop and the web, over the Rust core. A local web prototype exists but is not yet published; its planned home is isn-lang.org/workbench.',
+  state: 'In development. A Flutter application for desktop and the web, over the Rust core. Prototype source is public on the wb-fluid branch; no app is released or deployed. Its planned home is isn-lang.org/workbench.',
   plan: [
     'A timeline of the axis: scopes as bars, gaps hatched, and a scrubber for t.',
     'An inspector: the winning line for every key, linked to its source, and the dependency tree behind it.',
@@ -97,7 +82,7 @@ export const workbench = {
     'A persistent trail of choices that can be revisited.',
   ],
   principle: 'The workbench is planned to add no meaning: everything it shows is a query over the same winners.',
-  progress: 'An unpublished local prototype reads through the core and includes a source pane, Orbit view, inspector and revisitable trail. These are incomplete and still being integrated and verified.',
+  progress: 'The public branch contains an incomplete prototype with a source pane, Orbit view, scrubber and trail. Its bridge uses an older core from before implicit `t` was removed, so its bundled studies do not demonstrate current ISN semantics. Integration and verification continue.',
   spec: [{ label: 'README XI.C, The workbench', anchor: 'xic-the-workbench', doc: 'readme' }, { label: 'README VII.F, Queries', anchor: 'viif-queries', doc: 'readme' }, { label: 'ROADMAP IV', anchor: 'iv-workbench', doc: 'roadmap' }],
 };
 
@@ -142,9 +127,8 @@ export const PROPERTIES = {
   },
   proofs: {
     name: 'Proved semantics',
-    text: 'The rules a reading leans on (one winner, swapping, containment, layers, hints, termination, exact comparisons, two counters, static checks) are proved in README VIII. Local work not yet merged to the pinned public revision machine-checks each section in Lean 4 against a mathematical model of a reading. The Rust reader and parser are not verified. Some statements are checked only with limits, and four remain unchecked.',
-    tier: 'next',
-    pending: 'isn push',
+    text: 'The rules a reading leans on are proved in README VIII. Published Lean 4 proofs check a mathematical model of a reading, not the Rust reader or parser. Some statements are checked only with limits, and four remain unchecked.',
+    tier: 'now',
     backing: [{ label: 'README VIII', href: readmeAt('viii-formal-proofs') }, { label: 'ROADMAP VI, Proofs', href: roadmapAt('vi-proofs') }],
   },
   views: {
@@ -219,15 +203,6 @@ export const now = [
     ],
   },
   {
-    id: 'exact',
-    title: '0.1 + 0.2 is exactly 0.3',
-    text: 'Decimal literals read as exact rationals, so a point event at 0.3 is hit exactly where a floating-point sampler would step past it. The specification\'s arithmetic examples, precedence included, are tested.',
-    status: 'ISN',
-    backing: [
-      { section: 'I.G', anchor: 'ig-the-readme-as-a-test-suite', tick: 'II: ... exact 0.1 + 0.2; operator precedence' },
-    ],
-  },
-  {
     id: 'toolchain',
     title: 'A reader you can run',
     text: '`isn check` reports errors with their line and a fix where one exists. `isn json` answers a program, a query and a coordinate with a reading and its provenance.',
@@ -239,12 +214,11 @@ export const now = [
   },
   {
     id: 'spec-as-tests',
-    title: 'A specification that cannot drift',
-    text: 'Every reading in sections I, II, IV and V of the specification is a test. A program in the README that a test reads links to that test.',
+    title: 'A specification checked by tests',
+    text: 'The ball and its provenance column in section I are tested. The roadmap leaves broader README example coverage unchecked, including examples needing reconsideration after the coordinate change.',
     status: 'ISN',
     backing: [
       { section: 'I.G', anchor: 'ig-the-readme-as-a-test-suite', tick: 'I: the ball and its provenance column' },
-      { section: 'I.G', anchor: 'ig-the-readme-as-a-test-suite', tick: 'II, IV and V: every reading, tested' },
     ],
   },
   {
@@ -263,7 +237,7 @@ export const now = [
   {
     id: 'editor',
     title: 'Highlighting wherever ISN is written',
-    text: 'A TextMate grammar for both spellings, ASCII and Unicode, tested by 177 scope assertions and by highlighting every program in the specification. It colours the samples on this site.',
+    text: 'A TextMate grammar for both spellings, ASCII and Unicode, with scope assertions. Its test suite can also check programs in an ISN README when a checkout is supplied. A version colours the samples on this site.',
     status: 'Editor support',
     backing: [
       { section: 'V', anchor: 'v-editor-support', tick: 'isn.tmLanguage.json: a TextMate grammar for .isn' },
@@ -273,9 +247,8 @@ export const now = [
   {
     id: 'lean',
     title: 'The semantics, machine-checked in Lean',
-    text: 'In local work not yet merged to the pinned public revision, all ten sections of README VIII (definitions, one winner, swapping neighbours, containment, layers, hints, termination, exact comparisons, two counters, static checks) are machine-checked in Lean 4 with Mathlib, one file per section, using only Lean\'s standard axioms. The proofs are about a mathematical model of a reading; the Rust reader and parser are not verified. "Every read finishes" is proved only for finite coordinates and finite starts. What each section leaves out is listed beside it.',
+    text: 'Published Lean 4 proofs with Mathlib check results in all ten sections of README VIII, one file per section, using only Lean\'s standard axioms. The proofs are about a mathematical model of a reading; the Rust reader and parser are not verified. Termination is proved only for finite coordinates and finite starts. Four statements remain unchecked; what each section leaves out is listed beside it.',
     status: 'ISN',
-    pending: 'isn push',
     rev: '9433b68',
     backing: [
       { section: 'VI', anchor: 'vi-proofs', tick: 'A. Definitions; B. One winner; C. Swapping neighbours; D. Containment; E. Layers; F. Hints preserve readings' },
@@ -310,33 +283,33 @@ export const next = [
   {
     id: 'solvers',
     title: 'Solvers written in ISN, and imports',
-    text: 'A standard library written in ISN. Euler, midpoint, Newton and bisection as ordinary streams that take the rate law as an input; the step width is written by the caller and named in every reading\'s provenance. Imports by repository and pinned commit, stacked as layers.',
+    text: 'The standard library includes Euler, midpoint, Newton and bisection as ordinary streams with explicit inputs. Naming solver and step width in provenance, and imports by repository and pinned commit stacked as layers, remain planned.',
     roadmap: [{ label: 'I.E Standard library', anchor: 'ie-standard-library-written-in-isn' }, { label: 'I.I Libraries and solvers', anchor: 'ii-libraries-and-solvers' }],
   },
   {
     id: 'benchmarks',
     title: 'Benchmarks before any claim of speed',
-    text: 'Read throughput, check time against the number of entries (to confirm O(n log n)), exact against floating point, and the same descriptions in established tools. Until these are published, ISN makes no claim about speed or scale.',
+    text: 'Partial probes for read throughput, check scaling and exact versus approximate reads exist, with stated limitations. The planned benchmark programme includes the proposed line sweep and comparisons with established tools. These probes do not establish overall speed or scale.',
     roadmap: [{ label: 'II Benchmarks', anchor: 'ii-benchmarks' }],
   },
   {
     id: 'visn-next',
     title: 'Views you can drag',
-    text: 'Edits on the drawing that flow back to the text. Built-in views Lanes and Orbit. Views made of coordinate transforms with known inverses, so dragging a mark writes back exactly. Six pictures from other fields, built without new syntax: a piano roll, a Gantt chart, a timing diagram, animation keyframes, a budget and a route profile.',
+    text: 'Edits on the drawing that flow back to the text. Views made of coordinate transforms with known inverses, so dragging a mark writes back exactly. Six pictures from other fields, built without new syntax: a piano roll, a Gantt chart, a timing diagram, animation keyframes, a budget and a route profile.',
     roadmap: [{ label: 'III VISN', anchor: 'iii-visn' }],
-    progress: 'Lanes and Orbit are committed in umayl/visn and not yet merged to its main branch on GitHub.',
+    progress: 'Lanes and Orbit are published in umayl/visn; the broader built-in views item remains unchecked in the core roadmap.',
   },
   {
     id: 'workbench',
     title: 'The workbench',
     text: 'A Flutter application for desktop and the web over the Rust core. Scrub any coordinate; click a value to see the line that won it; bind free inputs; keep a trail of every choice that can be walked back. Community views from any public GitHub repository tagged visn-view, pinned by commit. Usable by touch, by keyboard alone, and with the NVDA and VoiceOver screen readers.',
     roadmap: [{ label: 'IV Workbench', anchor: 'iv-workbench' }],
-    progress: 'An unpublished local prototype includes source editing, an Orbit view, inspection and a revisitable trail; integration and verification are still in progress.',
+    progress: 'Prototype source is public on the wb-fluid branch, with a source pane, Orbit view, scrubber and trail. It uses an older core; integration and verification remain in progress. No app is released or deployed.',
   },
   {
     id: 'lsp',
-    title: 'A language server from the core',
-    text: 'Semantic tokens, hovers and go-to-definition in the core\'s JSON boundary, then `isn lsp`, a thin translation of the Language Server Protocol, so VS Code, Neovim, Zed and Helix show exactly what `isn check` prints.',
+    title: 'Editor integration',
+    text: 'The core provides semantic tokens, hover and definition through its JSON boundary, and `isn lsp` adapts them for editors. The VS Code extension has a client. Features depend on server capabilities; workbench integration and verification across editors remain open.',
     roadmap: [{ label: 'V Editor support', anchor: 'v-editor-support' }],
   },
   {
@@ -344,7 +317,12 @@ export const next = [
     title: 'The rest of the proofs',
     text: 'Four statements of README VIII are not machine-checked yet: equal readings in any order for scopes disjoint only within the parent (checked so far for winners, and for scopes disjoint outright), the memo bound on distinct self-reads, the undecidability of two-counter halting (Minsky, 1967, cited and not mechanised), and the sort and sweep of the static checks with their O(n log n) bound.',
     roadmap: [{ label: 'VI Proofs', anchor: 'vi-proofs' }],
-    pending: 'isn push',
+  },
+  {
+    id: 'demos-migration',
+    title: 'Revisit the Collatz and FRET demonstrations',
+    text: 'The earlier demonstrations need reconsideration after the removal of implicit `t`. ROADMAP I.H leaves the Collatz probe and NASA FRET requirement monitors unchecked pending that work; their historical results are not current validation.',
+    roadmap: [{ label: 'I.H Harder demonstrations', anchor: 'ih-harder-demonstrations' }],
   },
 ];
 
@@ -382,7 +360,7 @@ export const horizon = [
     domain: 'Power grids and energy scheduling',
     title: 'Schedules that stack, and settle exactly.',
     faces: 'The kind of problem grid operators and energy schedulers face: base tariffs, demand-response events, maintenance windows and emergency overrides, all overlapping in time, all needing an auditable answer to what applied at 14:05.',
-    how: 'Each schedule is a layer; an override wins only its own window and only the keys it names, a property proved in README VIII.E and machine-checked in local, unmerged Lean work against its model. Exact rationals make every settlement reproducible to the last digit. The planned static checks find conflicts from scope endpoints alone.',
+    how: 'Each schedule is a layer; an override wins only its own window and only the keys it names, a property proved in README VIII.E and machine-checked in Lean against its model. Exact rationals make every settlement reproducible to the last digit. The planned static checks find conflicts from scope endpoints alone.',
     properties: ['layers', 'exact', 'provenance', 'proofs'],
     firstStep: [{ label: 'I.C Check', anchor: 'ic-check' }, { label: 'II Benchmarks', anchor: 'ii-benchmarks' }],
   },
@@ -445,7 +423,7 @@ export const horizon = [
     domain: 'Verification and certification evidence',
     title: 'Traceability as a by-product, not a deliverable.',
     faces: 'Safety standards in the spirit of DO-178C and ISO 26262 ask for traceability from requirement to behaviour, and evidence that the tools mean what they say. Producing it is often most of the cost.',
-    how: 'Provenance already ties each value to its line. Requirement monitors are ordinary streams, and the FRET case study shows they can match an established tool\'s formulas. Local, unmerged work machine-checks the core properties of the semantics in Lean 4 (scope: the mathematical model of a reading, not the Rust reader). Next come the remaining proof gaps and ever / never queries with an honest unproven outcome. This is a research direction; ISN is not qualified or certified under any standard.',
+    how: 'Provenance already ties each value to its line. Requirement monitors are ordinary streams; the earlier FRET comparison needs reconsideration after the explicit-coordinate migration. Published Lean work checks properties of a mathematical model of the semantics, not the Rust reader. Next come the remaining proof gaps and ever / never queries with an honest unproven outcome. This is a research direction; ISN is not qualified or certified under any standard.',
     properties: ['provenance', 'proofs', 'outcomes', 'layers'],
     firstStep: [{ label: 'VI Proofs', anchor: 'vi-proofs' }, { label: 'I.D ever / never', anchor: 'id-queries' }],
   },
@@ -469,12 +447,12 @@ const UNRESOLVED = {
     'ISN is not qualified for use in flight software, and no such qualification is under way.',
   ],
   autonomy: [
-    'Solvers in the standard library and exact numerics throughout are planned (ROADMAP I.I, I.B).',
+    'Solver provenance and exact numerics throughout are planned (ROADMAP I.I, I.B).',
     'A stream describes one behaviour per binding; reasoning over every possible behaviour, as reachability analysis does, is out of scope (README X).',
     'ISN does no I/O: running against live sensors needs a host around the reader.',
   ],
   twins: [
-    'The workbench is incomplete and its local prototype is unpublished (ROADMAP IV).',
+    'The workbench is incomplete; prototype source is public on wb-fluid, but no app is released or deployed (ROADMAP IV).',
     'Imports pinned by commit are planned (ROADMAP I.I).',
     'ISN does no I/O: feeding a twin live data needs a host, and none exists.',
   ],
@@ -485,7 +463,7 @@ const UNRESOLVED = {
   climate: [
     'One axis only: several progressions need value inputs, with no second subscript (README X).',
     'Rate laws without a closed form are approximated, and the step width is the modeller\'s choice (README X).',
-    'Imports as layers are planned (ROADMAP I.I); scale is unmeasured (ROADMAP II).',
+    'Imports as layers are planned (ROADMAP I.I); partial probes do not establish scale (ROADMAP II).',
   ],
   medical: [
     'The requirements profile is planned, not built (ROADMAP I.C).',
@@ -493,11 +471,11 @@ const UNRESOLVED = {
     'No clinical validation exists or is claimed.',
   ],
   finance: [
-    'Exact rationals with infinities throughout, and exact floor and snap, are planned (ROADMAP I.B, I.I).',
-    'A standard library is planned (ROADMAP I.E).',
+    'Exact rationals with infinities throughout are planned (ROADMAP I.B); exact floor and snap are built (ROADMAP I.I).',
+    'The standard library exists; further library and import work remains (ROADMAP I.E, I.I).',
   ],
   media: [
-    'Lanes, edits flowing back and the six pictures are not built (ROADMAP III).',
+    'Edits flowing back and the six pictures are not built (ROADMAP III); Lanes is published in VISN.',
     'Scenes carry z, but no renderer draws 3D yet.',
   ],
   reproducibility: [
@@ -505,7 +483,7 @@ const UNRESOLVED = {
     'The same approximate readings on every platform, and pinned imports, are planned (ROADMAP I.B, I.I).',
   ],
   education: [
-    'The workbench is incomplete and its local prototype is unpublished (ROADMAP IV).',
+    'The workbench is incomplete; prototype source is public on wb-fluid, but no app is released or deployed (ROADMAP IV).',
     'Readability is unmeasured: the claim that placement reads faster than conditional logic has not been tested (README X).',
   ],
   assurance: [
@@ -514,7 +492,7 @@ const UNRESOLVED = {
     'Using ISN as certification evidence would need tool qualification, which does not exist.',
   ],
   agents: [
-    'The queries and isn read / isn query are planned (ROADMAP I.D, I.F).',
+    'The broader queries and isn query are planned; isn read exists but its composite dependency tree remains incomplete (ROADMAP I.D, I.F).',
     'A budget that bounds time, not only steps, is planned (ROADMAP I.B).',
   ],
 };
@@ -527,13 +505,13 @@ export const scale = {
   lede: 'The same two questions at every size: where does a value hold, and which declaration wins?',
   rungs: [
     { size: 'A ball', text: 'The first stream in the specification: a fall, an impact, a rest. Read and tested today.', tier: 'now' },
-    { size: 'A machine', text: 'A two-counter machine and a set of requirement monitors, both written as streams and run today.', tier: 'now' },
+    { size: 'A machine', text: 'A two-counter machine written as streams, run and tested today.', tier: 'now' },
     { size: 'A vehicle', text: 'Control laws, modes and fault responses in one text, with solvers named in provenance.', tier: 'horizon' },
     { size: 'A fleet', text: 'Families such as `star(k)` already spread one stream over a list. A fleet is the same idea at size.', tier: 'horizon' },
     { size: 'A grid', text: 'Schedules, overrides and settlements stacked as layers, and checked for conflicts before they run.', tier: 'horizon' },
     { size: 'A planet', text: 'Earth-system scenarios as layers over a shared baseline, every number traceable to its assumption.', tier: 'horizon' },
   ],
-  caveat: 'ISN has not been measured. Benchmarks are on the roadmap, and until they are published no claim is made about speed or the size of model it can read.',
+  caveat: 'Partial benchmark probes exist, but they do not establish overall speed or the size of model ISN can read. Further benchmarks are on the roadmap.',
 };
 
 // 02. The problem.
@@ -554,7 +532,7 @@ export const limits = [
   'Whether a stream ever reaches a gap is undecidable. The planned ever / never query checks up to a horizon and says so.',
   'Units are only symbols: there are no dimension types, and `m` for metre collides with `m` for mass.',
   'Readability is unmeasured. The claim that placement reads faster than conditional logic has not been tested.',
-  'Errors only, so far: warnings, hints, info and the queries are specified, not built.',
+  'Some warnings exist; further warnings, hints, info and the broader queries remain planned.',
 ];
 export const limitsSource = { label: 'README X, Known limitations', anchor: 'x-known-limitations' };
 
@@ -566,7 +544,7 @@ export const principles = [
   { title: 'Composition over features', text: 'The workbench is planned to add no meaning. Visualisation, inspection and verification are different queries over the same object.' },
   { title: 'Every value has an author', text: 'Provenance is not a debugging aid bolted on later. It is how a reading is defined.' },
   { title: 'Exact by default, approximate by label', text: 'Decimal literals read as exact rationals today. The roadmap extends that to every number, and has approximate results say which solver and step width made them.' },
-  { title: 'Proved, then tested', text: 'The core rules are proved in the specification; local, unmerged work machine-checks them in Lean 4 against its model. The roadmap ticks an item only when a test reproduces it or lake build checks it.' },
+  { title: 'Proved, then tested', text: 'The core rules are proved in the specification; published Lean 4 work machine-checks results against a model, with stated limits. The roadmap ticks an item only when a test reproduces it or lake build checks it.' },
   { title: 'Open by construction', text: 'MIT licensed. Views and imports are planned to be named by GitHub owner, repository and commit, so there is no central namespace to lock anyone in.' },
 ];
 
@@ -604,9 +582,9 @@ export const mailto = (topic) => `mailto:${support.contact.email}?subject=${enco
 export const chapters = [
   { id: 'questions', number: '01', kicker: 'Three questions', title: 'One structure, three layers.', lede: 'ISN, VISN and the workbench each answer one question about the same object.', render: 'questions' },
   { id: 'problem', number: '02', kicker: 'The problem', title: 'The world is hybrid. Our notations are not.', lede: 'Thermostats click, rockets stage, hearts beat, markets open. Change is smooth and sudden at once, and the tools we describe it with take one side.', render: 'problem' },
-  { id: 'evidence', number: '03', kicker: 'Evidence', title: 'Hard problems, already run.', lede: 'Three demonstrations, each reproduced by named tests in the reader\'s test suite.', render: 'evidence' },
+  { id: 'evidence', number: '03', kicker: 'Evidence', title: 'Hard problems, already run.', lede: 'A demonstration reproduced by named tests in the reader\'s test suite. Collatz and FRET remain unchecked pending reconsideration.', render: 'evidence' },
   { id: 'status', number: '04', kicker: 'Status', title: 'What is built today.', lede: 'Each row follows the roadmap, which ticks an item only when a test reproduces it.', render: 'statusTable' },
-  { id: 'workbench', number: '05', kicker: 'The workbench', title: 'Visualization, verification, interaction: one object.', lede: 'In development, with an unpublished local prototype. It is where ISN and VISN compose.', render: 'workbench' },
+  { id: 'workbench', number: '05', kicker: 'The workbench', title: 'Visualization, verification, interaction: one object.', lede: 'In development, with prototype source on the public wb-fluid branch; no app is released or deployed.', render: 'workbench' },
   { id: 'tiers', number: '06', kicker: 'Now, Next, Horizon', title: 'Built, planned, imagined.', lede: 'Three project-status categories, distinguished by what is built—not ISN time operators.', body: ['The brackets are a visual shorthand: `[a ⇒ b]` marks a closed span, `[a ⇒]` a start whose end is inherited from its parent, and `[⇒]` the whole parent span. These are schematic shapes, not complete executable ISN entries; an entry also needs `: value`. Here they label project status only: Now is built and tested, Next is planned but not ticked, and Horizon is aspirational. `[⇒]` means the enclosing span, not inherently infinity.'], render: ['now', 'next'] },
   { id: 'use-cases', number: '07', kicker: 'Use cases', title: 'Where it could reach.', lede: 'Twelve directions, all Horizon: each rests on a property ISN has or is building, and names what is unresolved.', render: ['horizon', 'scale'] },
   { id: 'limits', number: '08', kicker: 'The honest part', title: 'What stands in the way.', lede: 'From the specification\'s own list of known limitations. Ambition is easier to trust when it names its limits.', render: 'limits' },

@@ -3,8 +3,8 @@
 //
 // Each release has a `state`, from the least to the most published:
 //   uncommitted  in the working tree, not committed
-//   committed    committed locally, not on GitHub. Short hashes in `local`,
-//                for reference; never linked
+//   committed    published on a GitHub branch, not merged to main.
+//                Full hashes in `commits`, linked
 //   merged       on origin/main on GitHub, checked with
 //                `git branch -r --contains` after a fetch on `checked`.
 //                Full hashes in `commits`, linked
@@ -14,11 +14,11 @@
 
 export const GITHUB = 'https://github.com/umayl';
 export const commitUrl = (repo, hash) => `${GITHUB}/${repo}/commit/${hash}`;
-export const checked = '2026-12-25';
+export const checked = '2026-12-26';
 
 export const STATES = {
   uncommitted: { label: 'In progress', text: 'Being written; not committed.' },
-  committed: { label: 'Committed', text: 'Committed locally; not yet on GitHub.' },
+  committed: { label: 'Published branch', text: 'On a public branch, not merged to main.' },
   merged: { label: 'Merged', text: 'On the main branch on GitHub.' },
   deployed: { label: 'Deployed', text: 'On the main branch, and live on isn-lang.org.' },
 };
@@ -35,21 +35,21 @@ export const projects = [
     what: 'The specification, the grammar and the reference reader.',
     releases: [
       {
-        date: '2026-12-25', state: 'committed', title: 'Proofs in Lean, and the next optimisations planned',
+        date: '2026-12-25', state: 'merged', title: 'Proofs in Lean, and the next optimisations planned',
         entries: [
-          { text: 'All ten sections of README VIII (definitions, one winner, swapping, containment, layers, hints, termination, comparisons, two counters, static checks) are machine-checked in Lean 4 with Mathlib, about a mathematical model of a reading, using only Lean\'s standard axioms. The Rust reader is not verified. Termination is proved only for finite coordinates and starts. Four statements stay unchecked and are left unticked in the roadmap: equal readings in any order for scopes disjoint only within the parent, the memo bound, Minsky\'s undecidability (cited) and the O(n log n) sweep. README VIII now says, section by section, what the Lean proves. Merged into main locally; not yet on GitHub.', local: ['8b78921', '0ad641f', '9433b68'] },
-          { text: 'isn --help and isn --version answer instead of being reported as unknown commands; a test holds both.', local: ['68c9e4b'] },
-          { text: 'The roadmap plans long arithmetic chains stored flat, so that a long sum need not exhaust the stack, and splits view cancellation into its own item.', local: ['114f65a'] },
-          { text: 'The JSON interface document names who uses it today: the workbench\'s bridge.', local: ['721468a'] },
+          { text: 'Results in all ten sections of README VIII are machine-checked in Lean 4 with Mathlib against a mathematical model of a reading, using only Lean\'s standard axioms. The Rust reader is not verified. Termination is proved only for finite coordinates and starts. Four statements remain unchecked: equal readings in any order for scopes disjoint only within the parent, the memo bound, Minsky\'s undecidability (cited) and the O(n log n) sweep.', commits: ['8b789217d6970f2edadcd0af40e955df40557ad6', '0ad641f76508b1c385c2bae8f6538a242d87dc6a', '9433b688a1e776989a711718939661e9df6a5243'] },
+          { text: 'isn --help and isn --version answer instead of being reported as unknown commands; a test holds both.', commits: ['68c9e4b00e6c8b6b16ac73b1570d5be6b723e3ad'] },
+          { text: 'The roadmap planned long arithmetic chains stored flat, so that a long sum need not exhaust the stack, and split view cancellation into its own item.', commits: ['114f65ad8cb50a2c7d6ae8c733724daf720d2ceb'] },
+          { text: 'The JSON interface document named the workbench bridge as a consumer.', commits: ['721468ae8ab97bf73a004a974a9436b0fea83d9c'] },
         ],
       },
       {
         date: '2026-12-25', state: 'merged', title: 'Hard demonstrations: two counters, Collatz and NASA FRET',
         entries: [
           { text: 'The two-counter construction of README VIII.I runs on a machine that halts (it halts at step 10) and one that does not, using the README\'s streams verbatim.', commits: ['90a80637c341f101b25a42f077d341b3d935f75f', '2b5ff9b084c85848b962e61d877873f18d9853b4'] },
-          { text: 'A Collatz probe reads every start up to 1000 and is reported as unproven beyond its horizon; a read cut short by its budget is reported as unfinished, never as a counterexample.', commits: ['b842acd3edeb71537ac0ae4866dd462ffbe4d483', '79bd2133d3f534a72215f5d37ac2b61c500f034e'] },
-          { text: 'The 13 requirements of the finite-state-machine case study in NASA\'s open-source FRET tool, written as ISN monitors and checked against the formulas FRET generates.', commits: ['b602e93b97d5010ef5a08bc4707dffcbd8fc2ec2'] },
-          { text: 'The README reports all three, and the roadmap ticks them.', commits: ['523d2d574d42d14fa396be15dabc840cd3dbe08a', '524ca21bd5b1583bf3c0bbc45a9e76cb5a9fc09c', '746a8591e8c93d9f3f9db557ceed1836ea590149'] },
+          { text: 'The original Collatz probe reported starts up to 1000 and unproven beyond its horizon. After implicit t was removed, the current roadmap leaves the demonstration unchecked pending reconsideration.', commits: ['b842acd3edeb71537ac0ae4866dd462ffbe4d483', '79bd2133d3f534a72215f5d37ac2b61c500f034e'] },
+          { text: 'The 13 requirements of NASA FRET\'s finite-state-machine case study were written as ISN monitors and compared with FRET formulas. The current roadmap leaves this demonstration unchecked pending reconsideration after the coordinate change.', commits: ['b602e93b97d5010ef5a08bc4707dffcbd8fc2ec2'] },
+          { text: 'The README reported all three, and the roadmap ticked them at the time. The later roadmap unticks Collatz and FRET.', commits: ['523d2d574d42d14fa396be15dabc840cd3dbe08a', '524ca21bd5b1583bf3c0bbc45a9e76cb5a9fc09c', '746a8591e8c93d9f3f9db557ceed1836ea590149'] },
         ],
       },
       {
@@ -102,11 +102,11 @@ export const projects = [
     what: 'Views written in ISN\'s own syntax.',
     releases: [
       {
-        date: '2026-12-25', state: 'committed', title: 'Lanes and Orbit',
+        date: '2026-12-25', state: 'merged', title: 'Lanes and Orbit',
         entries: [
-          { text: 'The built-in views Lanes and Orbit, and views spread over a program\'s streams: every stream is listed with its place, or with the reason it draws nothing. Documented in docs/scene.md and shown in the README.', local: ['384c224', 'aaceb53', '68143d4'] },
-          { text: 'Scope ends ordered by their exact values instead of rounded floats.', local: ['859d62a'] },
-          { text: 'A diagnostic names the free names inside a native call, not the native itself.', local: ['9e856e1'] },
+          { text: 'The built-in views Lanes and Orbit, and views spread over a program\'s streams: every stream is listed with its place, or with the reason it draws nothing. Documented in docs/scene.md and shown in the README.', commits: ['384c22431e2658dfeec882a1b3ce9b57161223d3', 'aaceb53b70a366c48e00a035170b859700f18c19', '68143d45ac75cec54ced36637e14c6b68297f89e'] },
+          { text: 'Scope ends ordered by their exact values instead of rounded floats.', commits: ['859d62ace82bc7aaa50c3986b7b7e3fe7c234ef0'] },
+          { text: 'A diagnostic names the free names inside a native call, not the native itself.', commits: ['9e856e1f972ec8462bb0075ddd4f7acf50efe412'] },
         ],
       },
       {
@@ -143,12 +143,12 @@ export const projects = [
       {
         date: '2026-12-25', state: 'committed', title: 'A first runnable slice',
         entries: [
-          { text: 'A written contract for the workbench package: editing a study and walking its trail are tested end to end against the native reader, and source text is kept verbatim.', local: ['dbbfce3'] },
-          { text: 'The first runnable workbench: a bundled study opens in Chrome, and scrubbing t reads the study and its Orbit view in a Web Worker while Flutter draws the dot. The last complete reading stays visible while a newer scrub is pending.', local: ['a46f5db'] },
-          { text: 'isn_bridge: the core\'s JSON boundary and VISN scenes over one C ABI, built as a native library and as WebAssembly, and checked against every request in docs/json.md.', local: ['d2a3804', 'ac68d85'] },
-          { text: 'isn_core: one Dart interface on the desktop and the web, reading off the UI thread. The latest request wins, so no stale answer arrives after a fresh one. Where the browser has JSPI, reads get a stack of their own, about twice as deep.', local: ['885b7ef', '0128ca1', 'b7f321a', '9b3e57c'] },
-          { text: 'Measured limits: how deep the browser reads the README\'s recursions, and how long a sum it reads, documented in the README with the CI commands and their output.', local: ['1a9c4b0', '06a3bb7', '669eeb2'] },
-          { text: 'CI on Linux, Windows and macOS, and in Chrome under dart2js and dart2wasm.', local: ['b537316', '4095e46'] },
+          { text: 'A written contract for editing a study and walking its trail, with source text kept verbatim.', commits: ['dbbfce306e3ae8ce071763ad2f84b9e865f066ee'] },
+          { text: 'The first runnable workbench: a bundled study opens in Chrome, and scrubbing t reads the study and its Orbit view in a Web Worker while Flutter draws the dot. This prototype is on the public wb-fluid branch, not released or deployed. It uses an older core with implicit t.', commits: ['a46f5db4f30a765ff988451009733b4cc31903d4'] },
+          { text: 'isn_bridge: the core\'s JSON boundary and VISN scenes over one C ABI, built as a native library and as WebAssembly, with tests for requests in docs/json.md.', commits: ['d2a38045f72979fed52ac73fd0f8cb1736335c8e', 'ac68d850a742024254d317d838ed6008051a2734'] },
+          { text: 'isn_core: one Dart interface on the desktop and the web, reading off the UI thread. The latest request wins, so no stale answer arrives after a fresh one. Where the browser has JSPI, reads get a stack of their own.', commits: ['885b7ef05c96bcb2ce8f24680cedba309e2e4b0e', '0128ca1557ef00efa6613145659999ceb28f9153', 'b7f321aa3000ee8518ce40cebf9ff5ee87a74a88', '9b3e57c2d31d370dd316e061753f68f14bbdad30'] },
+          { text: 'Browser depth and long-sum limits recorded for that older core, with commands and output in the branch README.', commits: ['1a9c4b04a074271a26bc87cb8f3083d97f0ed229', '06a3bb71c1ba6b7a1806c6f42d325e2a2c67d4bc', '669eeb2944c1405ab3208a3d78665f66300225f2'] },
+          { text: 'CI configured for Linux, Windows and macOS, and Chrome under dart2js and dart2wasm.', commits: ['b537316ab90cb42e04520fffe615e06ea7c65788', '4095e46cfde757415e9e0d554a841f1ce4090b41'] },
         ],
       },
       {
@@ -164,6 +164,12 @@ export const projects = [
     name: 'Editor support',
     what: 'The extension for Visual Studio Code.',
     releases: [
+      {
+        date: '2026-12-26', state: 'merged', title: 'Language-server integration',
+        entries: [
+          { text: 'The extension launches a configured local language server; features depend on its capabilities. Real-server protocol tests require an executable, and the separate VS Code extension-host test is optional.', commits: ['644a3a4450b282afacf5791a1152239d478e4cf2', 'bb9b66d5df2a3ff365ca9975e327ea78b3c68212'] },
+        ],
+      },
       {
         date: '2026-12-25', state: 'merged', title: 'Highlighting for ISN',
         entries: [
@@ -188,9 +194,9 @@ export const projects = [
     what: 'This site.',
     releases: [
       {
-        date: '2026-12-25', state: 'uncommitted', title: 'Vision, support and changelog',
+        date: '2026-12-25', state: 'merged', title: 'Vision, support and changelog',
         entries: [
-          { text: 'A vision and roadmap page, with every item tiered as Now, Next or Horizon and a chapter on supporting the work, and this changelog.', local: [] },
+          { text: 'A vision and roadmap page, with items tiered as Now, Next or Horizon, support information and a changelog.', commits: ['16e359faff20ad034f5d26aa6cb3d2a16e9af631'] },
         ],
       },
       {

@@ -45,7 +45,7 @@ export default function visn(c) {
 <p class="kicker">Ecosystem · <a href="https://github.com/umayl/visn">umayl/visn${ext}</a></p>
 <h1>VISN: a view is a stream</h1>
 <p class="lede">A view is an ISN stream whose keys are visual. VISN adds a vocabulary, not syntax: ten keys, three marks and one colour rule.</p>
-<p>Built, and tested on every example in its documentation: the vocabulary of keys and marks, ${nt('visn scene')} and the scene format. Planned: edits on the drawing that flow back to the text, the built-in views Lanes and Orbit, and drags that write back through known inverses.</p>
+<p>Built: the vocabulary of keys and marks, ${nt('visn scene')}, the scene format, and the Lanes and Orbit views. VISN tests check the scenes shown in its documentation. Planned: edits on the drawing that flow back to the text, and drags that write back through known inverses.</p>
 <p><a href="${c.base}library/">Community view library</a>: recorded commits, licences and reader check results from the published index.</p>
 </header>
 

@@ -9,8 +9,7 @@ import { esc, inline, nt } from '../lib/render.mjs';
 const rich = (s) => String(s ?? '').split('`').map((part, i) => (i % 2 ? nt(part) : esc(part))).join('');
 const link = (href, text) => `<a href="${esc(href)}">${rich(text)}</a>`;
 const tier = (id) => `<span class="tier tier-${id}">${esc(TIERS[id].label)}</span>`;
-const publicNow = now.filter((item) => !item.pending);
-const localProofs = now.filter((item) => item.pending);
+const publicNow = now;
 
 function chapter(id, inner) {
   const ch = chapters.find((c) => c.id === id);
@@ -34,7 +33,7 @@ const tierAxis = (hl) => {
   return `<figure class="tier-axis">
 <ol class="tier-band">
 <li class="tier-group" data-tier="now">${name('now', `${publicNow.length} built and tested`)}<ol class="tier-blocks">${blocks('now', publicNow, (i) => i.title)}</ol></li>
-<li class="tier-group" data-tier="next">${name('next', `${next.length + localProofs.length} planned or unmerged`)}<ol class="tier-blocks">${blocks('next', next, (i) => i.title)}${localProofs.map((item) => block('next', `now-${item.id}`, item.title)).join('')}</ol></li>
+<li class="tier-group" data-tier="next">${name('next', `${next.length} planned or under way`)}<ol class="tier-blocks">${blocks('next', next, (i) => i.title)}</ol></li>
 <li class="tier-group" data-tier="horizon">${name('horizon', `${horizon.length} imagined`)}<ol class="tier-blocks">${blocks('horizon', horizon, (i) => i.title)}</ol></li>
 </ol>
 <figcaption>Every item, arranged from built to imagined. Brackets are schematic scope shapes, not complete executable ISN entries or status operators; each block links to its item.</figcaption>
@@ -66,7 +65,6 @@ ${next.map((item) => `<li id="next-${item.id}" data-motion="section">
 ${item.progress ? `<p class="progress"><strong>Under way:</strong> ${rich(item.progress)}</p>` : ''}
 <p class="source">Roadmap: ${item.roadmap.map((r) => link(roadmapAt(r.anchor), r.label)).join(', ')}</p>
 </li>`).join('\n')}
-${localProofs.map((item) => `<li id="now-${item.id}" data-motion="section"><p class="target-context">Next: local and unmerged</p><h3>${rich(item.title)}</h3><p>${rich(item.text)}</p><details><summary>Proof sections</summary><ul>${item.backing.map((b) => `<li>${link(roadmapAt(b.anchor), `ROADMAP ${b.section}`)}: ${rich(b.tick)}</li>`).join('')}</ul></details></li>`).join('\n')}
 </ol>`;
 
 const properties = () => `<dl class="properties">
@@ -150,7 +148,7 @@ ${evidence.map((e) => `<li id="evidence-${e.id}" data-motion="section">
 <details><summary>Test names</summary><p class="tests">${e.tests.map((t) => `<code>${esc(t)}</code>`).join(', ')}.</p></details>
 </li>`).join('\n')}
 </ol>
-<p class="source">Tests are in <code>tests/demos.rs</code> in the ${link(evidenceTests, 'repository')}; ticked under ${esc(evidenceBacking.label)}.</p>`;
+<p class="source">The named tests are in <code>tests/demos.rs</code> in the ${link(evidenceTests, 'repository')}; this demonstration is ticked under ${esc(evidenceBacking.label)}.</p>`;
 
 const workbenchPlan = (c) => {
   const ref = (s) => link(s.doc === 'readme' ? readmeAt(s.anchor) : roadmapAt(s.anchor), s.label);

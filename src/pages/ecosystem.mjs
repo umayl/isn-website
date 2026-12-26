@@ -27,6 +27,7 @@ ${more}
 <p class="kicker">Ecosystem</p>
 <h1>One core, and what is built on it</h1>
 <p class="lede">ISN is the base of four repositories and this site, and each depends only on the ones before it. Every reading is a choice of winner, so questions about a program are questions about winners, and each project asks them of the same core.</p>
+<p>Project status reflects published repositories checked on 26 December 2026; it can be newer than the reader pinned for this site's examples (<code>${c.rev.slice(0, 7)}</code>).</p>
 <p><a href="${base(c)}roadmap/#status">The status of every project</a> and <a href="${base(c)}roadmap/#evidence">the harder demonstrations</a> are on the roadmap.</p>
 </header>
 
@@ -36,31 +37,32 @@ ${project('isn', 'The reader', 'isn', 'The specification, its grammar in W3C EBN
     `${nt('isn check FILE')}, which prints every error found before a read, each with its line and, where one exists, a fix`,
     `${nt('isn json')}, the boundary for other programs (<a href="${c.jsonDoc}">the JSON interface${ext}</a>). This site reads every sample through it.`,
   ], [
-    'warnings, hints and info',
+    'additional warnings, hints and info',
     'the queries, such as tracing a reading back through its dependencies',
-    'a formatter, and a standard library written in ISN',
-    'benchmarks; until they exist, the project makes no claim about speed',
-    'proofs in Lean',
+    'a formatter and further standard-library work',
+    'further benchmarks; partial probes exist, but the project makes no claim about speed',
+    'the remaining gaps in the Lean proofs',
   ], `<p><a href="${c.base}install/">Install the reader</a></p>`)}
 
 ${project('visn', 'VISN', 'visn', `A view is an ISN stream whose keys are visual, so VISN adds a vocabulary, not syntax.`, [
     'the vocabulary of keys and marks, tested on every example in its documentation',
     `${nt('visn scene')}, which reads a view at a coordinate and writes a scene that a renderer draws without knowing ISN`,
+    'the built-in views Lanes and Orbit',
   ], [
     'edits on the drawing that flow back to the text',
-    'the built-in views Lanes and Orbit',
     'drags that write back through known inverses',
   ], `<p><a href="${c.base}visn/">What VISN adds, with a scene it drew</a></p>`)}
 
 ${project('vscode', 'Editor support', 'vscode-isn', 'An extension for Visual Studio Code. This site highlights samples with the same grammar, copied from a commit of umayl/vscode-isn.', [
-    'the TextMate grammar, which highlights both spellings; its tests run it over every program in the README',
+    'the TextMate grammar, which highlights both spellings; its test suite can check the ISN README when a checkout is supplied',
+    `quick fixes from ${nt('isn lsp')} for diagnostics that provide them, with a client that supports versioned edits`,
   ], [
-    'semantic tokens and hovers from the core, through its JSON boundary',
-    `${nt('isn lsp')}, which will only translate the Language Server Protocol to that boundary, so every squiggle and hover comes from the Rust core and an editor shows exactly what ${nt('isn check')} prints`,
-  ], `<p>A grammar sees only tokens, so it cannot tell a free name from an input where they are used, or report an error. <a href="${c.base}install/#editor">Install the extension</a></p>`)}
+    'integration across editors and with the workbench',
+    'broader diagnostic and quick-fix coverage, and Marketplace publication',
+  ], `<p>The extension also starts a locally installed ${nt('isn lsp')}; diagnostics, hover, navigation and semantic tokens depend on server capabilities. Dynamic hover requires an explicit coordinate. A grammar alone cannot resolve names or report semantic errors. <a href="${c.base}install/#editor">Install the extension</a></p>`)}
 
-${project('workbench', 'The workbench <span class="badge">planned</span>', 'isn-workbench', 'A Flutter application for desktop and the web over the Rust core: scrub along the axis, see which line won each value, and revisit a trail of choices.', [
-    'nothing released yet',
+${project('workbench', 'The workbench <span class="badge">in development</span>', 'isn-workbench', 'A Flutter application for desktop and the web over the Rust core: scrub along the axis, see which line won each value, and revisit a trail of choices.', [
+    'prototype source on the public wb-fluid branch; no app released or deployed',
   ], [
     'the editor and inspector, and a web build on this site',
   ], `<p><a href="${c.base}roadmap/#workbench">The workbench plan</a></p>`)}
