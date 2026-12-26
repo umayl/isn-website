@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { coordinates } from './isn.mjs';
+import { coordinates, queryFor } from './isn.mjs';
 
 const errorsOf = (res) => res.diagnostics.filter((d) => d.severity === 'error');
 
@@ -31,7 +31,7 @@ export async function verify(reader, examples, { bin, workDir }) {
       fail(`unexpected error ${codes.join(', ')}: ${errorsOf(res).map((d) => d.message).join('; ')}`);
     }
     const readings = await Promise.all((ex.readings ?? []).map(async (r) => {
-      const query = r.query ?? ex.query;
+      const query = r.query ?? queryFor(ex, r.at);
       const got = await reader.read({ source: ex.source, query, at: r.at });
       if (errorsOf(got).length) fail(`${query} at ${r.at}: ${errorsOf(got).map((d) => d.message).join('; ')}`);
       if (got.display !== r.display) fail(`${query} at ${r.at} reads \`${got.display}\`, the page says \`${r.display}\``);
@@ -45,7 +45,7 @@ export async function verify(reader, examples, { bin, workDir }) {
     if (ex.sameAs) {
       const other = examples[ex.sameAs];
       for (const c of coordinates(other.axis)) {
-        const [a, b] = await Promise.all([ex, other].map((e) => reader.read({ source: e.source, query: e.query, at: c.at })));
+        const [a, b] = await Promise.all([ex, other].map((e) => reader.read({ source: e.source, query: queryFor(e, c.at), at: c.at })));
         const sig = (x) => JSON.stringify([x.reading?.kind, x.display, linesOf(x.reading)]);
         if (sig(a) !== sig(b)) { fail(`reads ${a.display} at ${c.at}, but ${ex.sameAs} reads ${b.display}`); break; }
       }

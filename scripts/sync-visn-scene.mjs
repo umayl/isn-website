@@ -13,17 +13,17 @@ if (!BIN) {
 const REV = process.env.VISN_REV ?? '';
 
 // The first view in umayl/visn's README, with `height` bound by the program.
-const source = `height() {
-    [0ₜ ⇒ 5ₜ] : 10 - t,
+const source = `height(timeₜ) {
+    [0ₜ ⇒ 5ₜ] : 10 - time,
 }
 
 mint: { r: 0.6, g: 1, b: 0.8 }
 red: { r: 1, g: 0, b: 0 }
 
-ball_view(xₜ) {
+ball_view(xₜ, timeₜ) {
     [⇒] : {
         mark: dot,
-        y: height(t),
+        y: height(timeₜ),
         fill: mint,
     },
     [xₜ + 2ₜ] : {
@@ -31,14 +31,16 @@ ball_view(xₜ) {
     },
 }
 `;
-const query = 'ball_view(0_t)';
+const query = 'ball_view(0_t, 0_t)';
 const num = (v) => (v?.kind === 'number' ? { key: v.value.key, float: v.value.float, line: v.from?.line ?? null } : null);
 
 const frames = ['0', '1', '2', '3', '4'].map((at) => {
-  const out = JSON.parse(execFileSync(BIN, ['scene'], { input: JSON.stringify({ source, query, at }), encoding: 'utf8' }));
+  const atQuery = `ball_view(0_t, (${at})_t)`;
+  const out = JSON.parse(execFileSync(BIN, ['scene'], { input: JSON.stringify({ source, query: atQuery, at }), encoding: 'utf8' }));
   if (out.diagnostics?.length) throw new Error(`visn scene at ${at}: ${JSON.stringify(out.diagnostics)}`);
   return {
     at,
+    query: atQuery,
     dimensions: out.dimensions,
     marks: out.marks.map((m) => ({
       mark: m.mark,

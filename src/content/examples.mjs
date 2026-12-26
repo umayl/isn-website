@@ -1,7 +1,7 @@
 // Every ISN sample on the site. The build sends each one to the reference
 // reader and fails if a valid sample has an error, if an error sample does not
 // fail the way it says, or if a reading shown here differs from the reader's.
-// Sources are copied from the README (umayl/isn) and its tests/readme.rs;
+// Sources are adapted from the README (umayl/isn) and its tests/readme.rs;
 // `readme` names the section each comes from, and the build checks it exists.
 
 const ball = `ball(xₜ) {
@@ -78,9 +78,9 @@ export const examples = {
     ],
   },
   sensor: {
-    file: 'sensor.isn', stream: 'sensor', query: 'sensor', shown: 'sensor',
-    source: `sensor() {
-    [⇒] : 20 + 2·t,
+    file: 'sensor.isn', stream: 'sensor', query: 'sensor(3.5_t)', queryAt: (at) => `sensor((${at})_t)`, shown: 'sensor',
+    source: `sensor(timeₜ) {
+    [⇒] : 20 + 2·time,
     [3ₜ ⇒ 4ₜ] : undefined,
 }
 `,
@@ -100,7 +100,7 @@ export const examples = {
     [xₜ + 60ₜ ⇒] : light(xₜ + 60ₜ),
 }
 `,
-    axis: { min: 0, max: 125, den: 2 }, start: '31', readme: 'iiic-cycles-and-running-totals',
+    axis: { min: 0, max: 125, den: 2 }, start: '31', readme: 'iiic-cycles',
     readings: [
       { at: '0', display: 'green' },
       { at: '31', display: 'yellow' },
@@ -110,18 +110,18 @@ export const examples = {
     ],
   },
   drop: {
-    file: 'drop.isn', query: 'drop', shown: 'drop', readme: 'iiid5-accumulation',
+    file: 'drop.isn', query: 'drop(0_t)', queryAt: (at) => `drop((${at})_t)`, shown: 'drop', readme: 'iiid5-accumulation',
     source: `g: 9.8
 
-drop() {
-    [0ₜ ⇒ 1ₜ] : 4.9 - g·t²/2,
-    [1ₜ ⇒] : bounce(1ₜ, 4.9),
+drop(timeₜ) {
+    [0ₜ ⇒ 1ₜ] : 4.9 - g·time²/2,
+    [1ₜ ⇒] : bounce(1ₜ, 4.9, timeₜ),
     [3ₜ ⇒] : 0,
 }
 
-bounce(xₜ, v) {
-    [xₜ ⇒ xₜ + (2·v/g)ₜ] : v·(t - x) - g·(t - x)²/2,
-    [xₜ + (2·v/g)ₜ ⇒] : bounce(xₜ + (2·v/g)ₜ, v/2),
+bounce(startₜ, v, timeₜ) {
+    [startₜ ⇒ startₜ + (2·v/g)ₜ] : v·(time - start) - g·(time - start)²/2,
+    [startₜ + (2·v/g)ₜ ⇒] : bounce(startₜ + (2·v/g)ₜ, v/2, timeₜ),
 }
 `,
     readings: [
@@ -152,14 +152,14 @@ bounce(xₜ, v) {
     ],
   },
   ballView: {
-    file: 'ball_view.isn', stream: 'ball_view', query: 'ball_view(0_t)', shown: 'ball_view(0ₜ)',
+    file: 'ball_view.isn', stream: 'ball_view', query: 'ball_view(0_t, 2_t)', queryAt: (at) => `ball_view(0_t, (${at})_t)`, shown: 'ball_view',
     source: `mint: { r: 0.6, g: 1, b: 0.8 }
 red: { r: 1, g: 0, b: 0 }
 
-ball_view(xₜ) {
+ball_view(xₜ, timeₜ) {
     [⇒] : {
         mark: dot,
-        y: height(t),
+        y: height(timeₜ),
         fill: mint,
     },
     [xₜ + 2ₜ] : {
@@ -176,8 +176,8 @@ ball_view(xₜ) {
   },
   juxtaposition: {
     file: 'bounce.isn', readme: 'viig-diagnostics',
-    source: `bounce(x_t, v) {
-    [x_t => x_t + (2v/g)_t] : v*(t - x) - g*(t - x)^2/2,
+    source: `bounce(x_t, v, time_t) {
+    [x_t => x_t + (2v/g)_t] : v*(time - x) - g*(time - x)^2/2,
 }
 `,
     errors: ['juxtaposition'],

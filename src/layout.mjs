@@ -10,6 +10,7 @@ export const GITHUB = 'https://github.com/umayl';
 const ECOSYSTEM = [
   ['ecosystem/#isn', 'The reader', 'isn check, isn json and the Rust library'],
   ['visn/', 'VISN', 'Views written in ISN, drawn from scenes'],
+  ['library/', 'View library', 'Community views, commits and check results'],
   ['ecosystem/#vscode', 'Editor', 'Highlighting for Visual Studio Code'],
   ['install/#editor', 'VS Code extension', 'Install it, and what comes next'],
   ['roadmap/#workbench', 'Workbench', 'An editor and inspector', 'planned'],
@@ -38,12 +39,12 @@ function anchored(body) {
 
 export function shell({ base, path, title, description, body, assets, spec, og = null }) {
   const here = path.replace(/^\//, '');
-  const current = (href) => (here === href || (href === 'ecosystem/' && here === 'visn/') ? ' aria-current="page"' : '');
+  const current = (href) => (here === href || (href === 'ecosystem/' && ['visn/', 'library/'].includes(here)) ? ' aria-current="page"' : '');
   const fullTitle = title ? `${title} · ISN` : 'ISN: Interval-Scoped Notation';
   const canonical = path === '/404' ? null : `${ORIGIN}${path}`;
   const card = `${ORIGIN}${base}og/${og ?? (here.replace(/\/$/, '') || 'home')}.png`;
   const notation = /<(code|pre|kbd|samp)\b/.test(body);
-  const menu = ECOSYSTEM.map(([href, label, what, badge]) => `<li><a href="${base}${href}"><span class="menu-label">${label}${badge ? ` <span class="badge">${badge}</span>` : ''}</span><span class="menu-what">${what}</span></a></li>`).join('');
+  const menu = ECOSYSTEM.map(([href, label, what, badge]) => `<li><a href="${base}${href}"${href === 'library/' ? current(href) : ''}><span class="menu-label">${label}${badge ? ` <span class="badge">${badge}</span>` : ''}</span><span class="menu-what">${what}</span></a></li>`).join('');
   const links = [
     `<li><a href="${base}learn/"${current('learn/')}>Learn</a></li>`,
     `<li><a href="${base}install/"${current('install/')}>Install</a></li>`,
@@ -56,7 +57,7 @@ export function shell({ base, path, title, description, body, assets, spec, og =
     ['learn/', 'Learn'], ['install/', 'Install'], ['ecosystem/', 'Ecosystem'],
     ...ECOSYSTEM.map(([href, label, , badge]) => [href, label, badge, true]),
     ['roadmap/', 'Roadmap'], ['changelog/', 'Changelog'],
-  ].map(([href, label, badge, child]) => `<li${child ? ' class="child"' : ''}><a href="${base}${href}"${child ? '' : current(href)}>${label}${badge ? ` <span class="badge">${badge}</span>` : ''}</a></li>`).join('');
+  ].map(([href, label, badge, child]) => `<li${child ? ' class="child"' : ''}><a href="${base}${href}"${child && href !== 'library/' ? '' : current(href)}>${label}${badge ? ` <span class="badge">${badge}</span>` : ''}</a></li>`).join('');
   return `<!doctype html>
 <html lang="en">
 <head>

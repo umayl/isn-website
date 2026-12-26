@@ -7,7 +7,7 @@ const coarse = matchMedia('(pointer: coarse)');
 
 function valueText(f) {
   const rows = f.rows.map((r) => `${r.k ? `${r.k} ` : ''}${r.v}${r.exact !== r.v ? ` (approximately ${r.v.replace(/^≈/, '')}; exact ${r.exact})` : ''}${r.l ? `, ${r.l}` : ''}`).join('; ');
-  return `t = ${f.t}: ${rows}`;
+  return `t = ${f.t}: ${f.query} at ${f.t}ₜ; ${rows}`;
 }
 
 function readoutRow(f, r, fig) {
@@ -323,6 +323,7 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     fig.style.setProperty('--x', String(f.x));
     cursor.textContent = `${f.t}ₜ`;
     for (const el of fig.querySelectorAll('[data-t]')) el.textContent = f.t;
+    out.querySelector('[data-query]').textContent = f.query;
     out.querySelector('dl').replaceChildren(...f.rows.map((r) => readoutRow(f, r, fig)));
     for (const l of lines) l.classList.toggle('is-won', f.won.includes(Number(l.dataset.line)));
     for (const r of scopes) r.classList.toggle('is-active', f.e.includes(Number(r.dataset.entry)));

@@ -43,7 +43,7 @@ ${body}
 <div class="steps">
 
 ${step(0, `
-<p>The subscript <i>t</i> marks the axis of progression. It is most naturally read as time, but nothing makes it temporal: it can be distance, temperature, an index or any other trajectory. ${nt('2ₜ')} is a coordinate; ${nt('2')} is a number. There is one axis, and inside a value a bare ${nt('t')} is the coordinate being read.</p>
+<p>The subscript <i>t</i> marks the axis of progression. It is most naturally read as time, but nothing makes it temporal: it can be distance, temperature, an index or any other trajectory. ${nt('2ₜ')} is a coordinate; ${nt('2')} is a number. There is one axis, but its read coordinate is not an implicit variable inside values. A bare ${nt('t')} follows the ordinary rules for names; pass a coordinate explicitly as an input when a value needs it.</p>
 <p>A stream is a name, optional inputs and a body of entries. Each entry is a scope, a colon and a value:</p>
 ${instrument(hl, a.signal, v.signal, { id: 'signal', rev: c.rev })}
 <p class="range-note"><strong>Displayed sample:</strong> <i>t</i> = −2 to 7, in ¼-unit steps. This finite window is for this example, not a boundary in ISN.</p>
@@ -72,20 +72,21 @@ ${step(2, `
 <p>A coordinate that no scope covers has no value. Gaps are legal and deliberate: they are how a stream says <em>nothing here</em>, and they are never filled silently. The ball reads ${nt(r('ball', '-1').got)} at −1, before its first scope begins.</p>
 <p>${nt('undefined')} is different. It is a declaration: it claims its scope like any other value, and wins or loses by order.</p>
 ${instrument(hl, a.sensor, v.sensor, { id: 'sensor', rev: c.rev })}
+<p>For each read, the displayed coordinate is passed explicitly as ${nt('timeₜ')} to the stream. At 2, for example, the site reads ${nt('sensor(2ₜ)')} at 2; the value does not depend on an implicit ${nt('t')}.</p>
 <p>${nt('sensor')} reads ${r('sensor', '2').got} at 2, ${nt(r('sensor', '3').got)} from 3 to 4, and ${r('sensor', '5').got} at 5. A gap and ${nt('undefined')} both mean <em>no value</em>, but only ${nt('undefined')} overrides: a gap cannot hide what an earlier entry declared. Specification: <a href="${c.readme('iid-gaps-undefined-and-the-terminal-sink')}">II.D Gaps, undefined and the terminal sink</a>.</p>
 `, [inline(hl, '[3ₜ ⇒ 4ₜ] : undefined'), 'A gap says nothing; undefined is a value, and it wins by order.'])}
 
 ${step(3, `
 <p>A cycle is a self-call at the end of its period:</p>
 ${instrument(hl, a.light, v.light, { id: 'light', rev: c.rev })}
-<p>${inline(hl, 'light(0ₜ)')} reads ${nt(r('light', '0').got)} at 0, ${nt(r('light', '31').got)} at 31, ${nt(r('light', '59').got)} at 59, ${nt(r('light', '60').got)} at 60, by way of the self-call on line ${r('light', '60').lines._}, and ${nt(r('light', '1000').got)} at 1000. Specification: <a href="${c.readme('iiic-cycles-and-running-totals')}">III.C Cycles and running totals</a>.</p>
+<p>${inline(hl, 'light(0ₜ)')} reads ${nt(r('light', '0').got)} at 0, ${nt(r('light', '31').got)} at 31, ${nt(r('light', '59').got)} at 59, ${nt(r('light', '60').got)} at 60, by way of the self-call on line ${r('light', '60').lines._}, and ${nt(r('light', '1000').got)} at 1000. Specification: <a href="${c.readme('iiic-cycles')}">III.C Cycles</a>.</p>
 `, [inline(hl, '[xₜ + 60ₜ ⇒] : light(xₜ + 60ₜ)'), 'A cycle is a self-call at the end of its period.'])}
 
 ${step(4, `
 <p>Some reads would never finish. A ball dropped from 4.9 bounces with half its speed each time:</p>
 ${code(hl, v.drop.source, { label: v.drop.file, file: v.drop.file })}
-${readingsTable(v.drop, { caption: `${inline(hl, 'drop')}, read by the reference reader`, cols: ['key', 'note'] })}
-<p>Numbers remain exact in the reader. At 2.999, the compact display is ${nt(compactDrop.display)}${compactDrop.approximate ? ' (approximate)' : ''}; the exact rational remains available in the table above. Each bounce lasts half as long as the one before, so the bounces pile up at <i>t</i> = 3. Without the rest scope ${inline(hl, '[3ₜ ⇒] : 0')}, a read at 3 would have to pass infinitely many bounces. Written last, the rest scope wins from 3 onward by order alone. ISN never iterates implicitly, solves equations or caps recursion at a depth of its own choosing. The host that runs a read sets its step budget, and a read that runs out of steps is reported as unfinished: not a value, and not an error. Specification: <a href="${c.readme('iiid5-accumulation')}">III.D.5 Accumulation</a>.</p>
+${readingsTable(v.drop, { caption: 'Drop readings by the reference reader', cols: ['key', 'note'] })}
+<p>Each row passes its coordinate explicitly as ${nt('timeₜ')} and reads the stream at that same coordinate; for example, ${nt('drop(1.5ₜ)')} is read at 1.5. Numbers remain exact in the reader. At 2.999, the compact display is ${nt(compactDrop.display)}${compactDrop.approximate ? ' (approximate)' : ''}; the exact rational remains available in the table above. Each bounce lasts half as long as the one before, so the bounces pile up at <i>t</i> = 3. Without the rest scope ${inline(hl, '[3ₜ ⇒] : 0')}, a read at 3 would have to pass infinitely many bounces. Written last, the rest scope wins from 3 onward by order alone. ISN never iterates implicitly, solves equations or caps recursion at a depth of its own choosing. The host that runs a read sets its step budget, and a read that runs out of steps is reported as unfinished: not a value, and not an error. Specification: <a href="${c.readme('iiid5-accumulation')}">III.D.5 Accumulation</a>.</p>
 `, [inline(hl, '[3ₜ ⇒] : 0'), 'Written last, the rest scope ends the infinite bounce by order alone.'])}
 
 ${step(5, `

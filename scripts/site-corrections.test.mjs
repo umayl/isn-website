@@ -4,9 +4,9 @@ import test from 'node:test';
 import { examples } from '../src/content/examples.mjs';
 import { chapters, evidence, evidenceTests, readmeAt, roadmapAt, support } from '../src/content/roadmap.mjs';
 import { shell } from '../src/layout.mjs';
-import { formatValue } from '../src/lib/isn.mjs';
+import { coordinateText, coordinates, formatValue, queryFor, shownQueryFor } from '../src/lib/isn.mjs';
 import { isGitHubFileView } from '../src/lib/checks.mjs';
-import { readout, readoutRows, readingsTable, valueMarkup, valueText } from '../src/lib/render.mjs';
+import { frameData, readout, readoutRows, readingsTable, valueMarkup, valueText } from '../src/lib/render.mjs';
 import roadmapPage from '../src/pages/roadmap.mjs';
 
 const exactDrop = examples.drop.readings.find((reading) => reading.at === '2.999').key;
@@ -22,6 +22,66 @@ test('long exact rationals get compact, labelled displays without losing their e
   assert.equal(formatValue('1234567890123456').display, '≈1.23457e+15');
   assert.equal(formatValue('0.0000000001').display, '1e-10');
   assert.equal(formatValue('1/0').display, '1/0');
+});
+
+test('coordinate-dependent examples pass explicit coordinates and never rely on bare t', () => {
+  for (const [id, expected] of [
+    ['sensor', 'sensor((2)_t)'],
+    ['drop', 'drop((2)_t)'],
+    ['ballView', 'ball_view(0_t, (2)_t)'],
+  ]) {
+    const example = examples[id];
+    assert.equal(queryFor(example, '2'), expected, `${id} query at 2`);
+    assert.match(example.source, /timeₜ/, `${id} declares an explicit coordinate input`);
+  }
+  for (const [id, example] of Object.entries(examples)) {
+    assert.doesNotMatch(example.source, /\bt\b/, `${id} contains no bare t`);
+  }
+  assert.equal(examples.patient.queryAt, undefined, 'the free-name example remains a free-name example');
+
+  const scene = JSON.parse(readFileSync(new URL('../src/content/visn-scene.json', import.meta.url), 'utf8'));
+  assert.match(scene.source, /height\(timeₜ\)/);
+  assert.doesNotMatch(scene.source, /\bt\b/);
+  assert.equal(scene.query, 'ball_view(0_t, 0_t)');
+  assert.deepEqual(scene.frames.map((frame) => frame.query), [
+    'ball_view(0_t, (0)_t)',
+    'ball_view(0_t, (1)_t)',
+    'ball_view(0_t, (2)_t)',
+    'ball_view(0_t, (3)_t)',
+    'ball_view(0_t, (4)_t)',
+  ]);
+  assert.deepEqual(scene.frames.map((frame) => frame.marks[0].y.key), ['10', '9', '8', '7', '6']);
+});
+
+test('frame query labels preserve exact coordinate identity and static arguments', () => {
+  const [zero, third] = coordinates({ min: 0, max: 1, den: 3 });
+  assert.equal(third.at, '1/3');
+  assert.equal(third.label, '(1/3)');
+  assert.equal(coordinateText('1/1024'), '0.0009765625');
+  assert.equal(shownQueryFor(examples.sensor, third.at), 'sensor((1/3)ₜ)');
+  assert.equal(shownQueryFor(examples.sensor, '2'), 'sensor(2ₜ)');
+  assert.equal(shownQueryFor(examples.ballView, '9/4'), 'ball_view(0ₜ, 2.25ₜ)');
+  assert.equal(shownQueryFor(examples.ball, '2'), 'ball(0ₜ)');
+
+  const makeFrame = (c) => ({ ...c, kind: 'value', lines: [2], keys: [{ name: null, display: '20', line: 2, entry: 0 }] });
+  const frame = makeFrame(third);
+  const html = readout(examples.sensor, frame);
+  assert.match(html, /data-query>sensor\(\(1\/3\)ₜ\)/);
+  assert.match(valueText(frame, shownQueryFor(examples.sensor, frame.at)), /sensor\(\(1\/3\)ₜ\) at \(1\/3\)ₜ/);
+  const data = frameData({ frames: [makeFrame(zero), frame], entries: [], axis: { min: 0, max: 1 } }, examples.sensor, 0);
+  assert.deepEqual(data.frames.map((f) => f.query), ['sensor(0ₜ)', 'sensor((1/3)ₜ)']);
+});
+
+test('varying-query reading tables show both the actual query and read coordinate', () => {
+  const ex = {
+    ...examples.drop,
+    readings: [{ ...examples.drop.readings[0], query: queryFor(examples.drop, '0.5'), got: '3.675', reading: {}, lines: {} }],
+  };
+  const table = readingsTable(ex, { cols: [] });
+  assert.match(table, /<th scope="col">Query<\/th><th scope="col"><i>t<\/i><\/th>/);
+  assert.match(table, /drop\(0\.5ₜ\).*0\.5.*3\.675/);
+  const override = readingsTable({ ...ex, readings: [{ ...ex.readings[0], query: 'drop(7_t)' }] }, { cols: [] });
+  assert.match(override, /drop\(7_t\).*0\.5.*3\.675/);
 });
 
 test('readouts and reading tables expose the compact value and exact value access', () => {

@@ -46,12 +46,13 @@ export default function visn(c) {
 <h1>VISN: a view is a stream</h1>
 <p class="lede">A view is an ISN stream whose keys are visual. VISN adds a vocabulary, not syntax: ten keys, three marks and one colour rule.</p>
 <p>Built, and tested on every example in its documentation: the vocabulary of keys and marks, ${nt('visn scene')} and the scene format. Planned: edits on the drawing that flow back to the text, the built-in views Lanes and Orbit, and drags that write back through known inverses.</p>
+<p><a href="${c.base}library/">Community view library</a>: recorded commits, licences and reader check results from the published index.</p>
 </header>
 
 <section class="section" data-motion="section" aria-labelledby="view">
 <p class="kicker">Read as a stream</p>
 <h2 id="view">A view of the ball</h2>
-<p>The ISN reader reads a view like any other stream. Move <i>t</i>: at the instant of impact, one line overrides ${nt('fill')} and nothing else.</p>
+<p>The ISN reader reads a view like any other stream. Move <i>t</i>: at the instant of impact, one line overrides ${nt('fill')} and nothing else. Each frame passes the displayed coordinate explicitly as the view's ${nt('timeₜ')} input; it is not an implicit variable inside the value.</p>
 ${instrument(hl, a.ballView, v.ballView, { id: 'ball-view', rev: c.rev })}
 <details>
 <summary>The readings shown, as a table</summary>
@@ -63,7 +64,7 @@ ${readingsTable(v.ballView)}
 ${s ? `<section class="section" data-motion="section" aria-labelledby="scene">
 <p class="kicker">Drawn as a scene</p>
 <h2 id="scene">What ${nt('visn scene')} draws</h2>
-<p>Bind ${nt('height')} and the view becomes a picture. This is the first view in the VISN README, with ${nt('height')} falling from 10 over five units of <i>t</i>. Each panel below is drawn from the scene ${nt('visn scene')} wrote at that coordinate, when this site was last synced with umayl/visn: the dot's ${nt('y')} and ${nt('fill')} are the scene's numbers, and the line under each panel is the line that won ${nt('y')}.</p>
+<p>Bind ${nt('height')} and the view becomes a picture. This is the first view in the VISN README, with ${nt('height')} falling from 10 over five units of <i>t</i>. Each scene passes its displayed coordinate explicitly to ${nt('ball_view')} as ${nt('timeₜ')} and reads the view there: the dot's ${nt('y')} and ${nt('fill')} are the scene's numbers, and the line under each panel is the line that won ${nt('y')}.</p>
 <figure class="scene">
 ${scenes(s)}
 <figcaption>The view writes no ${nt('x')} and no ${nt('size')}. The scene records both as absent and never invents them, so each dot is drawn at the centre of <i>x</i> at a default size. At 2 the point scope wins ${nt('fill')}: red, from line ${s.frames.find((f) => f.at === '2').marks[0].fill.line}.</figcaption>

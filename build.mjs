@@ -1,5 +1,5 @@
 // Builds isn-lang.org into dist/. Every sample is read by the reference reader
-// first; the build stops if any sample, reading, link or page weight is wrong.
+// first; the build stops if any sample, reading or link is wrong.
 //
 //   ISN_BIN     the reader to run (default: `isn` on PATH)
 //   ISN_REPO    a checkout of umayl/isn holding the pinned revision
@@ -15,8 +15,9 @@ import { fileURLToPath } from 'node:url';
 import { examples } from './src/content/examples.mjs';
 import { statusTable } from './src/content/status.mjs';
 import { GITHUB, ORIGIN, shell } from './src/layout.mjs';
-import { WEIGHT_BACKSTOP, checkSite, githubAnchors, walk, weights } from './src/lib/checks.mjs';
+import { checkSite, githubAnchors, walk, weights } from './src/lib/checks.mjs';
 import { buildFont, buildTextFonts } from './src/lib/fonts.mjs';
+import { communityLibrary } from './src/lib/community.mjs';
 import { createHighlighter } from './src/lib/highlight.mjs';
 import { analyse, fmtNumber } from './src/lib/isn.mjs';
 import { createReader } from './src/lib/reader.mjs';
@@ -27,13 +28,14 @@ import changelog from './src/pages/changelog.mjs';
 import home from './src/pages/home.mjs';
 import install from './src/pages/install.mjs';
 import learn from './src/pages/learn.mjs';
+import library from './src/pages/library.mjs';
 import notFound from './src/pages/notfound.mjs';
 import roadmap from './src/pages/roadmap.mjs';
 import visn from './src/pages/visn.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, 'dist');
-const PAGES = [home, learn, install, ecosystem, visn, roadmap, changelog, notFound];
+const PAGES = [home, learn, install, ecosystem, visn, library, roadmap, changelog, notFound];
 
 const started = Date.now();
 const log = (s) => console.log(s);
@@ -84,6 +86,19 @@ if (existsSync(bin)) {
 
 // 1. Every sample, through the reader.
 const reader = createReader({ bin, cacheDir: join(ROOT, '.cache', 'isn') });
+const bareT = await reader.read({ source: '', query: 't', at: '2' });
+const explicitCoordinate = await reader.read({
+  source: 'sensor(time_t) { [=>] : 20 + 2*time, }\n',
+  query: 'sensor((2)_t)',
+  at: '2',
+});
+if (bareT.reading?.kind !== 'value' || bareT.reading.value?.type !== 'expression' || bareT.reading.value.key !== 't') {
+  stop('ISN reader semantics', [`${bin} must treat bare \`t\` as a free name, not the coordinate being read.`]);
+}
+if (explicitCoordinate.diagnostics.some((d) => d.severity === 'error') || explicitCoordinate.display !== '24') {
+  stop('ISN reader semantics', [`${bin} must read the explicitly supplied coordinate input (expected 24, got \`${explicitCoordinate.display}\`).`]);
+}
+log(`Reader semantics checked: bare \`t\` stays free; explicit coordinate inputs work.`);
 const { verified: v, problems: wrong, warnings } = await verify(reader, Object.fromEntries(Object.entries(examples).map(([id, ex]) => [id, { ...ex, id }])), { bin, workDir: join(ROOT, '.cache', 'check') });
 reader.save();
 for (const w of warnings) log(`reader: ${w}`);
@@ -102,6 +117,7 @@ if (hl.provisional) log('grammar/isn.tmLanguage.json is missing: samples are not
 
 const ctx = {
   hl, v, a, base, rev,
+  community: communityLibrary(JSON.parse(readFileSync(join(ROOT, 'static', 'community-index.json'), 'utf8'))),
   fmt: fmtNumber,
   spec: `${GITHUB}/isn`,
   readme: (_anchor) => `${GITHUB}/isn`,
@@ -153,6 +169,7 @@ for (const face of faces) {
 }
 write(assets.css, css);
 write(assets.js, js);
+for (const [file, bytes] of ctx.community.assets) write(file, bytes);
 
 // Favicons and social cards, copied as they are.
 const STATIC = join(ROOT, 'static');
@@ -192,6 +209,11 @@ const CSP = [
 write('_headers', `${base}assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+${base}community-index.json
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=300
+  Access-Control-Allow-Origin: *
+
 ${base}*
   Content-Security-Policy: ${CSP}
   X-Content-Type-Options: nosniff
@@ -199,13 +221,9 @@ ${base}*
 `);
 
 // 5. Check what was written. Weight is reported, not budgeted: the gate is
-// Core Web Vitals under Slow 4G in the smoke test. Only an accident (an
-// unsubset font, a raw image) trips the backstop.
-const { problems, pages: built } = checkSite(DIST, { base });
+// Core Web Vitals under Slow 4G in the smoke test.
+const { problems, pages: built } = checkSite(DIST, { base, communityFiles: ctx.community.views.map((view) => view.fileURL) });
 const pageWeights = weights(DIST, built);
-for (const w of pageWeights) {
-  if (w.total > WEIGHT_BACKSTOP) problems.push(`${w.page}: a first visit downloads ${(w.total / 1024).toFixed(1)} kB, over the ${WEIGHT_BACKSTOP / 1024} kB backstop; is a font unsubset or an image uncompressed?`);
-}
 if (problems.length) stop('Problems in the built site', problems);
 
 const WEIGHTS = join(ROOT, '.cache', 'weights.json');

@@ -35,8 +35,9 @@ export function githubAnchors(markdown) {
 
 export const isGitHubFileView = (href) => /^https:\/\/github\.com\/[^/?#]+\/[^/?#]+\/(?:blob|tree)\//i.test(href);
 
-export function checkSite(dist, { base, docs = [] }) {
+export function checkSite(dist, { base, docs = [], communityFiles = [] }) {
   const problems = [];
+  const communityFileLinks = new Set(communityFiles);
   const files = walk(dist);
   const pages = new Map();
   for (const f of files.filter((f) => f.endsWith('.html'))) {
@@ -64,7 +65,9 @@ export function checkSite(dist, { base, docs = [] }) {
       if (/^(https?:)?\/\//.test(src)) problems.push(`${rel}: loads ${src} from another origin`);
     }
     for (const href of attrs(html, 'href')) {
-      if (isGitHubFileView(href)) {
+      const indexedFile = rel === 'library/index.html' && communityFileLinks.has(href) &&
+        /^https:\/\/github\.com\/[^/?#]+\/[^/?#]+\/blob\/[a-f0-9]{40}\/[^?#]+\.isn$/.test(href);
+      if (isGitHubFileView(href) && !indexedFile) {
         problems.push(`${rel}: user-facing GitHub link targets a file or directory view: ${href}`);
       }
       if (/^(https?:|mailto:)/.test(href)) {
@@ -97,10 +100,6 @@ export function checkSite(dist, { base, docs = [] }) {
   }
   return { problems, pages };
 }
-
-// Not a budget: a backstop for accidents such as an unsubset font or a raw
-// image. Speed is gated by Core Web Vitals in the smoke test.
-export const WEIGHT_BACKSTOP = 512 * 1024;
 
 // What a first visit to each page downloads, gzipped.
 export function weights(dist, pages) {

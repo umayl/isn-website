@@ -108,6 +108,29 @@ try {
     await dragText(page, '.instrument .code .ln .tok-definition', true);
     await page.locator('.exact-value summary').first().click();
     await dragText(page, '.exact-value code', true);
+    for (const [path, id, expected] of [
+      ['/learn/', 'sensor', (t) => `sensor(${t}ₜ)`],
+      ['/visn/', 'ball-view', (t) => `ball_view(0ₜ, ${t}ₜ)`],
+      ['/', 'ball', () => 'ball(0ₜ)'],
+    ]) {
+      await page.goto(origin + path);
+      const sample = page.locator(`#${id}`);
+      const range = sample.locator('.scrub input');
+      const readState = () => sample.evaluate((fig) => {
+        const range = fig.querySelector('.scrub input');
+        const frame = JSON.parse(fig.querySelector('[data-frames]').textContent).frames[Number(range.value)];
+        return { t: frame.t, query: fig.querySelector('.readout [data-query]').textContent, text: range.getAttribute('aria-valuetext') };
+      });
+      const initial = await readState();
+      assert.equal(initial.query, expected(initial.t), `${width}: ${id} initial query`);
+      assert.ok(initial.text.includes(`${initial.query} at ${initial.t}ₜ`), `${width}: ${id} initial accessible query`);
+      await range.focus();
+      await page.keyboard.press('ArrowRight');
+      const changed = await readState();
+      assert.notEqual(changed.t, initial.t, `${width}: ${id} keyboard advances coordinate`);
+      assert.equal(changed.query, expected(changed.t), `${width}: ${id} keyboard query`);
+      assert.ok(changed.text.includes(`${changed.query} at ${changed.t}ₜ`), `${width}: ${id} keyboard accessible query`);
+    }
     await page.goto(origin + '/visn/');
     await dragText(page, '.instrument .coordinate', false);
     await dragText(page, '.instrument .readout dt', false);
@@ -201,7 +224,7 @@ try {
     await gesture(axis.x + axis.width * .7, axis.y + 20, -axis.width * .1, 0);
     assert.ok(Number(await input.inputValue()) > 120, `${width}: chart remains touch-draggable`);
 
-    for (const [path, id] of [['/learn/', 'signal'], ['/visn/', 'ball-view']]) {
+    for (const [path, id] of [['/learn/', 'signal'], ['/learn/', 'sensor'], ['/visn/', 'ball-view']]) {
       await page.goto(origin + path);
       const sample = page.locator(`#${id}`);
       const range = sample.locator('.scrub input');
@@ -212,14 +235,64 @@ try {
       const result = await sample.evaluate((fig) => {
         const range = fig.querySelector('.scrub input');
         const frame = JSON.parse(fig.querySelector('[data-frames]').textContent).frames[Number(range.value)];
-        return { index: Number(range.value), max: Number(range.max), t: frame.t, text: range.getAttribute('aria-valuetext') };
+        const label = fig.querySelector('.readout [data-query]').getBoundingClientRect();
+        const bounds = fig.querySelector('.readout').getBoundingClientRect();
+        return { index: Number(range.value), max: Number(range.max), t: frame.t, query: fig.querySelector('.readout [data-query]').textContent, labelFits: label.left >= bounds.left - 1 && label.right <= bounds.right + 1, text: range.getAttribute('aria-valuetext') };
       });
       assert.ok(Math.abs(result.index / result.max - .8) < .02, `${width}: ${id} follows touch along its axis`);
       assert.ok(result.text.startsWith(`t = ${result.t}:`), `${width}: ${id} exposes the sampled reading`);
+      const expected = id === 'sensor' ? `sensor(${result.t}ₜ)` : id === 'ball-view' ? `ball_view(0ₜ, ${result.t}ₜ)` : 'signal';
+      assert.equal(result.query, expected, `${width}: ${id} shows the touched frame's query`);
+      assert.ok(result.labelFits, `${width}: ${id} query remains within the readout`);
+      assert.ok(result.text.includes(`${result.query} at ${result.t}ₜ`), `${width}: ${id} announces the touched query`);
     }
     await context.close();
   }
   console.log('Touch scrolling, precise drags, instant taps and keyboard checked at 320px and 390px.');
+
+  for (const width of [320, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    try {
+      await page.goto(origin + '/visn/');
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.evaluate(() => document.fonts.ready);
+      const sample = page.locator('#ball-view');
+      const range = sample.locator('.scrub input');
+      for (const at of ['0', '3.75', '4']) {
+        await range.evaluate((input, at) => {
+          const frames = JSON.parse(input.closest('[data-instrument]').querySelector('[data-frames]').textContent).frames;
+          input.value = String(frames.findIndex((f) => f.t === at));
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }, at);
+        const layout = await sample.evaluate((fig) => {
+          const body = fig.querySelector('.instrument-body').getBoundingClientRect();
+          const check = (selector) => [...fig.querySelectorAll(selector)].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { selector, left: r.left, right: r.right, width: r.width, scroll: el.scrollWidth, client: el.clientWidth };
+          });
+          return { left: body.left, right: body.right, parts: [
+            ...check('.observation'), ...check('.readout'), ...check('.readout-at'),
+            ...check('.coordinate'), ...check('.readout dl'), ...check('.readout dl > div'),
+            ...check('.controls'), ...check('.timeline'),
+          ] };
+        });
+        for (const part of layout.parts) {
+          assert.ok(part.left >= layout.left - 1 && part.right <= layout.right + 1, `${width}px/200% at ${at}: ${JSON.stringify(part)} outside ${layout.left}..${layout.right}`);
+          assert.ok(part.scroll <= part.client + 1, `${width}px/200% at ${at}: ${JSON.stringify(part)} overflows`);
+        }
+        assert.equal(await sample.locator('.readout [data-query]').textContent(), `ball_view(0ₜ, ${at}ₜ)`);
+      }
+      await range.focus();
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await sample.locator('.readout [data-query]').textContent(), 'ball_view(0ₜ, 3.75ₜ)');
+      assert.match(await range.getAttribute('aria-valuetext'), /ball_view\(0ₜ, 3\.75ₜ\) at 3\.75ₜ/);
+      await sample.locator('.controls [data-step="1"]').tap();
+      assert.equal(await sample.locator('.readout [data-query]').textContent(), 'ball_view(0ₜ, 4ₜ)');
+      assert.match(await range.getAttribute('aria-valuetext'), /ball_view\(0ₜ, 4ₜ\) at 4ₜ/);
+    } finally { await context.close(); }
+  }
+  console.log('VISN enlarged-text readout fits and remains keyboard/touch operable at 320px and 390px.');
 
   const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
   const page = await noScript.newPage();
@@ -233,6 +306,26 @@ try {
   await page.locator('.hero-notes summary').click();
   assert.equal(await page.locator('.hero-notes details').getAttribute('open'), '');
   await dragText(page, '.hero-notes .readings td code', true, true);
+  for (const [path, id, query, at] of [
+    ['/learn/', 'sensor', 'sensor(3.5ₜ)', '3.5'],
+    ['/visn/', 'ball-view', 'ball_view(0ₜ, 2ₜ)', '2'],
+    ['/', 'ball', 'ball(0ₜ)', '2'],
+  ]) {
+    await page.goto(origin + path);
+    const sample = page.locator(`#${id}`);
+    assert.equal(await sample.locator('.readout [data-query]').textContent(), query, `${id}: server-rendered query`);
+    assert.ok((await sample.locator('.scrub input').getAttribute('aria-valuetext')).includes(`${query} at ${at}ₜ`), `${id}: server-rendered accessible query`);
+  }
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(origin + '/visn/');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const staticLayout = await page.locator('#ball-view').evaluate((fig) => {
+    const body = fig.querySelector('.instrument-body').getBoundingClientRect();
+    const readout = fig.querySelector('.readout').getBoundingClientRect();
+    const values = fig.querySelector('.readout dl').getBoundingClientRect();
+    return { left: body.left, right: body.right, readoutLeft: readout.left, readoutRight: readout.right, valuesRight: values.right };
+  });
+  assert.ok(staticLayout.readoutLeft >= staticLayout.left - 1 && staticLayout.readoutRight <= staticLayout.right + 1 && staticLayout.valuesRight <= staticLayout.right + 1, `no-script VISN/200%: ${JSON.stringify(staticLayout)}`);
   await noScript.close();
   console.log('Selection regression passed at desktop and mobile widths, including no-script.');
 } finally {

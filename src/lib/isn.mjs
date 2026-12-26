@@ -80,13 +80,47 @@ export function fmtNumber(x) {
   return s.replace('-', '−');
 }
 
+export function queryFor(ex, at) {
+  return ex.queryAt ? ex.queryAt(at) : ex.query;
+}
+
+// Show terminating rational coordinates as exact decimals; keep other
+// rationals as fractions instead of rounding them to the axis tick precision.
+export function coordinateText(at) {
+  const match = /^(-?\d+)\/(\d+)$/.exec(at);
+  if (!match) return String(at).replace('-', '−');
+  let den = BigInt(match[2]);
+  if (den === 0n) return at.replace('-', '−');
+  let twos = 0, fives = 0;
+  while (den % 2n === 0n) { den /= 2n; twos++; }
+  while (den % 5n === 0n) { den /= 5n; fives++; }
+  if (den !== 1n) return at.replace('-', '−');
+  const places = Math.max(twos, fives);
+  const n = BigInt(match[1]);
+  const scaled = (n < 0n ? -n : n) * 2n ** BigInt(places - twos) * 5n ** BigInt(places - fives);
+  const digits = scaled.toString().padStart(places + 1, '0');
+  const value = places ? `${digits.slice(0, -places)}.${digits.slice(-places)}`.replace(/0+$/, '').replace(/\.$/, '') : digits;
+  return `${n < 0n ? '−' : ''}${value}`;
+}
+
+export function shownQueryFor(ex, at) {
+  if (!ex.queryAt) return ex.shown ?? ex.query;
+  const coordinate = coordinateText(at).replace('−', '-');
+  return queryFor(ex, coordinate)
+    .replace(/\((-?\d+(?:\.\d+)?)\)_t/g, '$1ₜ')
+    .replaceAll('_t', 'ₜ')
+    .replaceAll('-', '−');
+}
+
 // Every coordinate n/den between min and max, as the reader is asked for it.
 export function coordinates({ min, max, den }) {
   const out = [];
   for (let n = Math.round(min * den); n <= Math.round(max * den); n++) {
     const g = gcd(Math.abs(n), den) || 1;
     const p = n / g, q = den / g;
-    out.push({ t: n / den, at: q === 1 ? String(p) : `${p}/${q}`, label: fmtNumber(n / den), den: q });
+    const at = q === 1 ? String(p) : `${p}/${q}`;
+    const text = coordinateText(at);
+    out.push({ t: n / den, at, label: text.includes('/') ? `(${text})` : text, den: q });
   }
   return out;
 }
@@ -206,7 +240,7 @@ export async function analyse(reader, ex) {
     index, span: e.span, line: e.span.line, endLine: e.span.end_line, scopeText: slice(source, e.scope),
   }));
   const coords = coordinates(axis);
-  const responses = await Promise.all(coords.map((c) => reader.read({ source, query, at: c.at })));
+  const responses = await Promise.all(coords.map((c) => reader.read({ source, query: queryFor(ex, c.at), at: c.at })));
   const frames = responses.map((res, i) => ({ ...coords[i], ...frame(res, entries, source) }));
 
   // Where each entry applies on its own: the stream cut down to that entry.
@@ -215,7 +249,7 @@ export async function analyse(reader, ex) {
   const tail = buf.subarray(s.span.end);
   const coverage = await Promise.all(entries.map(async (e) => {
     const alone = Buffer.concat([head, buf.subarray(e.span.start, e.span.end), enc(',\n}'), tail]).toString('utf8');
-    const res = await Promise.all(coords.map((c) => reader.read({ source: alone, query, at: c.at })));
+    const res = await Promise.all(coords.map((c) => reader.read({ source: alone, query: queryFor(ex, c.at), at: c.at })));
     return res.map((r) => {
       if (!r.reading) throw new Error(`${ex.id}: entry on line ${e.line} alone gives no reading`);
       return r.reading.kind === 'gap' ? 'out' : r.reading.kind === 'unknown' ? 'unknown' : 'in';

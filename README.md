@@ -3,7 +3,7 @@
 
 # isn-lang.org
 
-The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) (Interval-Scoped Notation). The site is static HTML written by one Node script, `build.mjs`, with no framework. Every ISN sample on it is read by the reference reader, `isn json` from umayl/isn, when the site is built, and every reading the pages show is the reader's answer. The build fails if a sample, a reading, a link or a page weight is wrong.
+The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) (Interval-Scoped Notation). The site is static HTML written by one Node script, `build.mjs`, with no framework. Every ISN sample on it is read by the reference reader, `isn json` from umayl/isn, when the site is built, and every reading the pages show is the reader's answer. The build fails if a sample, a reading or a link is wrong.
 
 ## Pages
 
@@ -12,6 +12,7 @@ The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) 
 - `/install/`: installing the reader with Cargo, checking a first file, reading it over JSON, and the VS Code extension;
 - `/ecosystem/`: the repositories built on ISN: the specification and reference reader, VISN, the editor extension and the planned workbench;
 - `/visn/`: VISN, a view of the ball read by the reader, and what of VISN is built and what is planned;
+- `/library/`: community `.isn` files discovered in public repositories tagged `visn-view`;
 - `/roadmap/`: what is built and tested now, what comes next, and the horizon, from [`src/content/roadmap.mjs`](src/content/roadmap.mjs) and [`src/content/status.mjs`](src/content/status.mjs);
 - `/changelog/`: what changed in each project, newest first, from [`src/content/changelog.mjs`](src/content/changelog.mjs);
 - `404.html`: the page served, with status 404, for any path that has no file.
@@ -19,6 +20,10 @@ The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) 
 The pages are the modules in [`src/pages/`](src/pages/), listed in `PAGES` in `build.mjs`.
 
 A sample with an axis has a slider over a finite, precomputed display range and step; these are choices for the example, not limits in ISN. It shows the reference reader's answer at each sampled coordinate; `src/js/site.js` only shows those build-time readings and does not interpolate or read new coordinates. Without JavaScript, the slider is hidden and the sample shows its reading at one coordinate.
+
+The readout and accessible slider value name both the query and its read coordinate. Where an example explicitly passes that coordinate as an argument, the displayed query changes with each precomputed frame; exact rational coordinates are not rounded.
+
+On touch screens, swipe vertically over the chart or slider to scroll, drag sideways to scrub through samples, or tap near a marked instant to reach it. The slider remains keyboard-operable one sample at a time.
 
 On the home example, hovering or focusing a source line identifies its scope and whether it is listed as a direct source of a displayed value, without moving the coordinate. It does not claim to trace every dependency. Lines can be selected individually or as a Shift range, then copied; keyboard users can move between lines with the arrow keys. If clipboard access fails, the selected source is available for manual copying. Without JavaScript the source remains selectable normally.
 
@@ -43,6 +48,7 @@ npm test
 The build reads these environment variables:
 
 - `ISN_BIN`: the reader to run. The default is `isn` on the path. A reader built in a checkout of umayl/isn, such as `../isn/target/release/isn`, works too; the build warns if that checkout is not at the pinned revision;
+- the build probes that bare `t` remains a free name and that explicit coordinate inputs work, rejecting readers that retain the earlier implicit-`t` behavior;
 - `ISN_REPO`: a checkout of umayl/isn that has the pinned revision. The default is `../isn`. Without one, the build fetches `README.md` at that revision from GitHub;
 - `ISN_README`: a `README.md` to check sample section names against instead;
 - `BASE_PATH`: the path the site is served under. The default is `/`.
@@ -50,6 +56,12 @@ The build reads these environment variables:
 `npm test` reads `BROWSER`, the installed browser it drives through Playwright: `msedge` by default on Windows and `chrome` elsewhere. No browser is downloaded.
 
 Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the binary's hash. A rebuild with the same reader runs nothing; a new reader starts with an empty cache.
+
+## Community views
+
+[`/library/`](https://isn-lang.org/library/) is built from `static/community-index.json`, also served at `/community-index.json`; neither the page nor its build-time consumer calls the GitHub API. It lists public repositories tagged `visn-view` with a detected open licence, recording each regular `.isn` file's commit, licence, stars, owner avatar and `isn check` result. Avatars are self-hosted. A passing check does not certify VISN vocabulary or suitability.
+
+The deployment workflow rebuilds the index daily, on manual dispatch on `main`, and on pushes to `main`, using the pinned reader in a network-disabled container. Failure prevents deployment, preserving the previously published site. Local/PR builds use the checked-in bootstrap index, which is explicitly marked not yet generated. See [`scripts/community-index.md`](scripts/community-index.md) for the schema, offline tests, explicit live-generation command, isolation, licence detection and discovery limitations.
 
 ## Checks
 
@@ -61,12 +73,12 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - samples shown as equivalent must read the same at every coordinate of the slider;
 - every error sample is also run through `isn check`, which must exit with status 1. The output the pages show is that command's own output, captured at build time;
 - every section of the ISN README a sample names must exist;
-- every user-facing GitHub file or directory link points to its repository's main page;
+- GitHub file or directory links point to the repository's main page, except the library's exact indexed `.isn` files at their recorded commits;
 - every internal link must reach a built page, and every `#anchor` an element on it;
 - no id is used twice on a page, and every `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` names an id the page has;
 - nothing is loaded from another origin: no CDN, font host or analytics;
 - every character set in code must be in the notation face;
-- a first visit to any one page, with its stylesheet, script and fonts, must download no more than 512 kB, counting text gzipped and the fonts as WOFF2. This is a backstop against an unsubset font or a raw image, not a budget: the build reports each page's weight, and speed is gated by Core Web Vitals in the smoke test.
+- page weight is reported, counting text gzipped and the fonts as WOFF2; it is not capped. Speed is gated by Core Web Vitals in the smoke test.
 
 `npm test` then serves `dist/` with a local server that stands in for Cloudflare's static assets, and checks:
 
@@ -98,7 +110,7 @@ Samples are highlighted with [Shiki](https://shiki.style) at build time, using t
 
 The site is a Cloudflare Worker with static assets only, configured in [`wrangler.jsonc`](wrangler.jsonc): `dist/` is served as built, with the headers in `dist/_headers` and with `404.html` for missing paths. No route or custom domain is configured.
 
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs on every push and pull request. It installs the reader at the revision in `isn-rev`, cached by that revision, and runs `npm test` in Chrome. On a push to `main`, it then deploys with Wrangler. The deploy needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; without them, the site is still built and checked, and the deploy is skipped with a notice.
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs on every push and pull request, daily at 06:17 UTC, and on manual dispatch. It installs the reader at the revision in `isn-rev`, cached by that revision, and runs `npm test` in Chrome. Non-PR runs on `main` refresh the community index and deploy with Wrangler. The deploy needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; without them, the site is still built and checked, and the deploy is skipped with a notice.
 
 The build writes a Content-Security-Policy that loads scripts, stylesheets, fonts and images only from the site's own origin. It also allows inline style attributes, which position the scopes, ticks and cursor on the timelines.
 

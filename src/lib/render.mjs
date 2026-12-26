@@ -1,6 +1,6 @@
 // HTML pieces shared by the pages: code, timelines, readings. Structure only:
 // positions are inline, and nothing here decides how anything looks.
-import { fmtNumber, formatValue } from './isn.mjs';
+import { fmtNumber, formatValue, queryFor, shownQueryFor } from './isn.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pct = (x) => `${Number((x * 100).toFixed(3))}%`;
@@ -124,7 +124,7 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
 <div class="chart" role="img" aria-label="${esc(describe(a, ex))}">
 <p class="timeline-label" aria-hidden="true"><span>Line</span><span>Scope, in the order written</span></p>
 <ol class="rows scopes">${scopes}</ol>
-<p class="timeline-label" aria-hidden="true"><span>Key</span><span>Reading of ${inline(hl, ex.shown)}</span></p>
+<p class="timeline-label" aria-hidden="true"><span>Key</span><span>${ex.queryAt ? 'Readings' : `Reading of ${inline(hl, ex.shown)}`}</span></p>
 <ol class="rows keys">${keys}</ol>
 <div class="axis"><span class="axis-name"><i>t</i></span><span class="axis-labels">${labels}</span></div>
 <div class="overlay" data-motion="axis">${ticks}${ends}${gapMarks}${gaps.length ? `<span class="gap-label" style="left:${pct(gaps[0].a)}">gap · no scope covers <i>t</i></span>` : ''}${pins}<i class="cursor"><b class="nt">${esc(f.label)}ₜ</b></i></div>
@@ -144,12 +144,13 @@ export function readoutRows(f) {
 
 export function readout(ex, f, rowsMax = 1, tLen = 1) {
   const rows = readoutRows(f).map((r) => `<div${r.k ? ` data-key="${esc(r.k)}"` : ''}><dt>${esc(r.k ?? (f.kind === 'gap' ? 'reading' : 'value'))}</dt><dd>${valueMarkup(r.exact, 'data-motion="numeral"')} <small>${esc(r.l)}</small></dd></div>`).join('');
-  return `<p class="readout-at"><code class="nt">${esc(ex.shown)}</code> at</p><p class="coordinate nt" style="--t-len:${tLen}"><span data-t data-motion="numeral">${esc(f.label)}</span><span class="unit">ₜ</span></p><dl style="--rows:${rowsMax}">${rows}</dl>`;
+  const query = f.queryShown ?? shownQueryFor(ex, f.at);
+  return `<p class="readout-at"><code class="nt" data-query>${esc(query)}</code> at</p><p class="coordinate nt" style="--t-len:${tLen}"><span data-t data-motion="numeral">${esc(f.label)}</span><span class="unit">ₜ</span></p><dl style="--rows:${rowsMax}">${rows}</dl>`;
 }
 
-export function valueText(f) {
+export function valueText(f, query = f.queryShown) {
   const rows = readoutRows(f).map((r) => `${r.k ? `${r.k} ` : ''}${r.v}${r.exact !== r.v ? ` (approximately ${r.v.replace(/^≈/, '')}; exact ${r.exact})` : ''}${r.l ? `, ${r.l}` : ''}`).join('; ');
-  return `t = ${f.label}: ${rows}`;
+  return `t = ${f.label}: ${query ? `${query} at ${f.label}ₜ; ` : ''}${rows}`;
 }
 
 export function frameData(a, ex, start) {
@@ -158,6 +159,7 @@ export function frameData(a, ex, start) {
     instants: instants(a, ex).map(({ index, x }) => ({ i: index, x: Number(x.toFixed(4)) })),
     frames: a.frames.map((f) => ({
       t: f.label, x: Number(xOf(a, f.t).toFixed(4)), won: f.lines, gap: f.kind === 'gap',
+      query: shownQueryFor(ex, f.at),
       e: [...new Set(f.keys.map((k) => k.entry).filter((e) => e >= 0))],
       rows: readoutRows(f),
     })),
@@ -165,7 +167,7 @@ export function frameData(a, ex, start) {
 }
 
 export function readingsTable(ex, { caption = null, cols = ['lines'] } = {}) {
-  const sameQuery = ex.readings.every((r) => r.query === ex.query);
+  const sameQuery = !ex.queryAt && ex.readings.every((r) => r.query === ex.query);
   const cell = {
     lines: (r) => Object.entries(r.lines).filter(([, l]) => l).map(([k, l]) => (k === '_' ? `line ${l}` : `${esc(k)}: line ${l}`)).join(', ') || '—',
     key: (r) => `<code class="nt">${esc(r.reading?.value?.key ?? '')}</code>`,
@@ -173,8 +175,11 @@ export function readingsTable(ex, { caption = null, cols = ['lines'] } = {}) {
   };
   const head = { lines: 'Supplied by', key: 'Exact value', note: 'Phase' };
   const num = { key: ' class="num"' };
-  const rows = ex.readings.map((r) => `<tr><td class="num"><code class="nt">${esc(sameQuery ? r.at : r.query)}</code></td><td>${valueMarkup(r.got)}</td>${cols.map((c) => `<td${num[c] ?? ''}>${cell[c](r)}</td>`).join('')}</tr>`).join('');
-  const heads = [sameQuery ? '<i>t</i>' : 'Query', 'Reading', ...cols.map((c) => head[c])];
+  const rows = ex.readings.map((r) => {
+    const query = ex.queryAt && r.query === queryFor(ex, r.at) ? shownQueryFor(ex, r.at) : r.query;
+    return `<tr>${sameQuery ? '' : `<td><code class="nt">${esc(query)}</code></td>`}<td class="num"><code class="nt">${esc(r.at)}</code></td><td>${valueMarkup(r.got)}</td>${cols.map((c) => `<td${num[c] ?? ''}>${cell[c](r)}</td>`).join('')}</tr>`;
+  }).join('');
+  const heads = [...(sameQuery ? [] : ['Query']), '<i>t</i>', 'Reading', ...cols.map((c) => head[c])];
   return `<div class="table-scroll"><table class="readings">${caption ? `<caption>${caption}</caption>` : ''}<thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -197,7 +202,7 @@ export function instrumentParts(hl, a, ex, { id, rev, playback = false, explore 
   const rowsMax = Math.max(...data.frames.map((fr) => fr.rows.length));
   const tLen = Math.max(...data.frames.map((fr) => [...fr.t].length));
   const marks = instants(a, ex);
-  const scrub = `<div class="scrub" hidden><label class="vh" for="${id}-t">Move <i>t</i> in ${esc(ex.file)}</label><input type="range" id="${id}-t" name="${id}-t" min="0" max="${a.frames.length - 1}" step="1" value="${start}" autocomplete="off" aria-valuetext="${esc(valueText(f))}"></div>`;
+  const scrub = `<div class="scrub" hidden><label class="vh" for="${id}-t">Move <i>t</i> in ${esc(ex.file)}</label><input type="range" id="${id}-t" name="${id}-t" min="0" max="${a.frames.length - 1}" step="1" value="${start}" autocomplete="off" aria-valuetext="${esc(valueText(f, shownQueryFor(ex, f.at)))}"></div>`;
   const jumps = marks.map((m) => `<button type="button" class="jump" data-jump="${m.index}">t = ${esc(m.t)}${m.name ? ` · ${esc(m.name)}` : ''}<span class="jump-line">, line ${m.line}</span></button>`).join('');
   const controls = `<div class="controls" hidden role="group" aria-label="Step t in ${esc(ex.file)}">
 ${playback ? '<button type="button" class="play" data-play aria-pressed="false"><span class="play-icon" aria-hidden="true"></span><span class="play-label">Play t</span></button>' : ''}
@@ -208,7 +213,7 @@ ${jumps}
   return {
     start,
     attrs: `id="${id}" data-instrument data-motion="figure" data-example-id="${esc(`${rev.slice(0, 7)}:${ex.file}`)}" style="--x:${xOf(a, f.t).toFixed(4)}"`,
-    head: `<p class="instrument-head"><code>${esc(ex.file)}</code><span>read as ${inline(hl, ex.shown)} by the reference reader at <code>${esc(rev.slice(0, 7))}</code></span></p>`,
+    head: `<p class="instrument-head"><code>${esc(ex.file)}</code><span>${ex.queryAt ? 'read' : `read as ${inline(hl, ex.shown)}`} by the reference reader at <code>${esc(rev.slice(0, 7))}</code></span></p>`,
     code: code(hl, ex.source, { won: f.lines, label: `${ex.file}, the source`, file: ex.file }),
     timeline: timeline(hl, a, ex, start, { id, scrub }),
     controls,
