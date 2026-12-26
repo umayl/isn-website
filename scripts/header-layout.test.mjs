@@ -103,6 +103,110 @@ for (const [width, textScale] of [[320, 1], [375, 1], [414, 1], [320, 2]]) {
   });
 }
 
+for (const [width, textScale, reducedMotion] of [[320, 1, false], [375, 1, false], [390, 1, true], [320, 2, true], [375, 2, true], [390, 2, true]]) {
+  test(`roadmap status links remain readable and usable at ${width}px and ${textScale}x text`, async () => {
+    const context = await browser.newContext({
+      viewport: { width, height: 800 }, isMobile: true, hasTouch: true,
+      reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}/roadmap/`);
+      if (textScale !== 1) await page.evaluate((scale) => { document.documentElement.style.fontSize = `${scale * 100}%`; }, textScale);
+      await page.evaluate(() => document.fonts.ready);
+      const layout = await page.evaluate(() => {
+        const groups = [...document.querySelectorAll('.tier-group')];
+        const links = [...document.querySelectorAll('.tier-axis .blk')];
+        const firstText = links[0].querySelector('.bracket-label').firstChild;
+        const word = document.createRange();
+        const start = firstText.textContent.indexOf('construct');
+        word.setStart(firstText, start);
+        word.setEnd(firstText, start + 'construct'.length);
+        return {
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+          groups: groups.map((group) => group.getBoundingClientRect().top),
+          wordFragments: word.getClientRects().length,
+          links: links.map((link) => {
+            const label = link.querySelector('.bracket-label');
+            const style = getComputedStyle(label);
+            const text = label.firstChild;
+            const lastWord = document.createRange();
+            const lastStart = text.textContent.search(/\S+\s*$/);
+            lastWord.setStart(text, lastStart);
+            lastWord.setEnd(text, text.length);
+            return {
+              height: link.getBoundingClientRect().height,
+              fontSize: parseFloat(style.fontSize),
+              width: label.clientWidth,
+              scrollWidth: label.scrollWidth,
+              before: getComputedStyle(label, '::before').display,
+              after: getComputedStyle(label, '::after').display,
+              lastLineGap: label.getBoundingClientRect().bottom - lastWord.getBoundingClientRect().bottom,
+              lineHeight: parseFloat(style.lineHeight),
+            };
+          }),
+        };
+      });
+      assert.equal(layout.document, layout.viewport, JSON.stringify(layout));
+      assert.ok(layout.groups[0] < layout.groups[1] && layout.groups[1] < layout.groups[2], JSON.stringify(layout));
+      assert.equal(layout.wordFragments, 1, JSON.stringify(layout));
+      for (const link of layout.links) {
+        assert.ok(link.height >= 44 && link.fontSize >= 16 * textScale, JSON.stringify(link));
+        assert.ok(link.scrollWidth <= link.width + 1, JSON.stringify(link));
+        assert.equal(link.before, 'inline');
+        assert.equal(link.after, 'inline');
+        assert.ok(link.lastLineGap < link.lineHeight, JSON.stringify(link));
+      }
+      const first = page.locator('.tier-group[data-tier="now"] .blk').first();
+      const target = await first.getAttribute('href');
+      await first.tap();
+      await page.waitForFunction((hash) => location.hash === hash, target);
+      assert.equal(await page.locator(target).count(), 1);
+    } finally { await context.close(); }
+  });
+}
+
+test('roadmap status groups keep the desktop three-column layout', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  try {
+    await page.goto(`${origin}/roadmap/`);
+    const columns = await page.locator('.tier-group').evaluateAll((groups) => groups.map((group) => group.getBoundingClientRect().left));
+    assert.ok(columns[0] < columns[1] && columns[1] < columns[2], JSON.stringify(columns));
+  } finally { await page.close(); }
+});
+
+for (const reducedMotion of [false, true]) {
+  test(`roadmap status links permit touch scrolling with ${reducedMotion ? 'reduced' : 'regular'} motion`, async () => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true,
+      reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
+    });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}/roadmap/`);
+      const link = page.locator('.tier-group[data-tier="now"] .blk').first();
+      await link.evaluate((element) => scrollTo(0, element.getBoundingClientRect().top + scrollY - 350));
+      await page.waitForTimeout(500);
+      const box = await link.boundingBox();
+      const before = await page.evaluate(() => scrollY);
+      const session = await context.newCDPSession(page);
+      const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      for (let distance = 30; distance <= 180; distance += 30) {
+        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: point.x, y: point.y - distance }] });
+      }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(300);
+      assert.ok(await page.evaluate(() => scrollY) > before + 25);
+      assert.equal(await page.evaluate(() => location.hash), '');
+      const target = await link.getAttribute('href');
+      await link.tap();
+      await page.waitForFunction((hash) => location.hash === hash, target);
+    } finally { await context.close(); }
+  });
+}
+
 for (const width of [390, 1024, 1440]) {
   test(`wordmark retains its x position during compaction and transition at ${width}px`, async () => {
     const page = await browser.newPage({ viewport: { width, height: 800 } });

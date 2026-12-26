@@ -622,7 +622,15 @@ main .chapter-nav li { margin: 0; min-width: 0; border-top: 1px solid var(--ink-
 @media (max-width: 47.99rem) {
   .roadmap-head { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .roadmap :is(.questions, .evidence, .items, .principles) { grid-template-columns: minmax(0, 1fr); }
-  .roadmap .tier-axis .bracket-label::before, .roadmap .tier-axis .bracket-label::after { display: block; }
+  .roadmap .tier-axis { padding-inline: min(var(--pad), 5vw); }
+  .roadmap .tier-group { padding-inline: min(1.25rem, 5vw); }
+  .roadmap .tier-axis .blk { min-height: 44px; font-size: 1rem; font-weight: 500; line-height: 1.45; }
+  .roadmap .tier-group:is([data-tier="now"], [data-tier="next"]) .blk { padding-inline: min(.65rem, 2.5vw); }
+  .roadmap .tier-axis .bracket-label::before, .roadmap .tier-axis .bracket-label::after { color: inherit; opacity: 1; }
+  .roadmap .tier-group:is([data-tier="now"], [data-tier="next"]) .bracket-label::before { content: "[\00a0"; }
+  .roadmap .tier-group[data-tier="now"] .bracket-label::after { content: "\00a0]"; }
+  .roadmap .tier-group[data-tier="next"] .bracket-label::after { content: "\00a0⇒]"; }
+  .roadmap .tier-group[data-tier="horizon"] .bracket-label::before { content: "[⇒\00a0"; }
 }
 /* VISN: a scene drawn from `visn scene`. */
 .scene { margin: 1.5rem 0; padding: 1.25rem; background: var(--surface-raised); border: 1px solid var(--ink-5); }

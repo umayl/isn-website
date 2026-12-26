@@ -314,9 +314,19 @@ try {
 
     if (path === '/roadmap/') {
       await page.locator('#tiers-chapter .chapter-note summary').click();
-      const copy = await page.locator('#tiers-chapter').innerText();
-      if (!copy.includes('not ISN time operators') || !copy.includes('not inherently infinity')) {
-        problems.push('/roadmap/: the status-shape explanation is missing');
+      const chapter = page.locator('#tiers-chapter');
+      const copy = await chapter.innerText();
+      const explanation = await chapter.locator('.chapter-note p').innerText();
+      const required = [
+        '[a ⇒ b] marks a closed span',
+        '[a ⇒] has an omitted end of ∞ₜ, clipped by any parent',
+        '[⇒] covers the parent, or the whole axis at top level',
+        'schematic shapes, not complete executable ISN entries',
+        'Here they label project status only',
+      ];
+      if (!copy.includes('not ISN time operators')) problems.push('/roadmap/: status must not be described as ISN time operators');
+      for (const text of required) {
+        if (!explanation.includes(text)) problems.push(`/roadmap/: status-shape explanation is missing "${text}"`);
       }
       const block = page.locator('.tier-group[data-tier="horizon"] .bracket-label').first();
       const brackets = await block.evaluate((el) => ({

@@ -169,7 +169,8 @@ test('roadmap tiers describe status, not executable ISN entries or time operator
   const copy = `${tiers.lede} ${tiers.body.join(' ')}`;
   assert.match(copy, /not ISN time operators/);
   assert.match(copy, /not complete executable ISN entries/);
-  assert.ok(copy.includes('means the enclosing span, not inherently infinity'));
+  assert.ok(copy.includes('[a ⇒]` has an omitted end of ∞ₜ, clipped by any parent'));
+  assert.ok(copy.includes('[⇒]` covers the parent, or the whole axis at top level'));
   assert.match(copy, /: value/);
 
   const css = readFileSync(new URL('../src/css/site.css', import.meta.url), 'utf8');
