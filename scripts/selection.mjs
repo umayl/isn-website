@@ -128,6 +128,83 @@ try {
     await context.close();
   }
 
+  for (const width of [320, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce', hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await page.goto(origin + '/');
+    const input = page.locator('#ball-t');
+    const overlay = page.locator('#ball .overlay');
+    const gesture = async (x, y, dx, dy) => {
+      const offset = await page.evaluate(() => ({ x: visualViewport.offsetLeft, y: visualViewport.offsetTop }));
+      x -= offset.x;
+      y -= offset.y;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 8, y: y + dy * i / 8 }] });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const tap = async (x, y) => {
+      const offset = await page.evaluate(() => ({ x: visualViewport.offsetLeft, y: visualViewport.offsetTop }));
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x - offset.x, y: y - offset.y }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await input.scrollIntoViewIfNeeded();
+    let box = await input.boundingBox();
+    const initial = await input.inputValue();
+    const scroll = await page.evaluate(() => scrollY);
+    await gesture(box.x + box.width * .2, box.y + box.height / 2, 0, -100);
+    await page.waitForTimeout(300);
+    assert.equal(await input.inputValue(), initial, `${width}: scrolling over slider must not change t`);
+    assert.ok(await page.evaluate(() => scrollY) > scroll, `${width}: vertical swipe scrolls`);
+
+    await input.scrollIntoViewIfNeeded();
+    box = await input.boundingBox();
+    let axis = await overlay.boundingBox();
+    const y = box.y + box.height / 2;
+    await gesture(axis.x + axis.width * .3, y, axis.width * .22, 0);
+    const dragged = Number(await input.inputValue());
+    assert.ok(dragged > 120 && dragged < 130, `${width}: touch drag reaches samples immediately after the instant, got ${dragged}`);
+    assert.match(await input.getAttribute('aria-valuetext'), /^t = /, `${width}: accessible reading follows touch`);
+    await tap(axis.x + axis.width * .5, y);
+    assert.equal(await input.inputValue(), '120', `${width}: tapping the impact reaches the exact instant`);
+    await input.focus();
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await input.inputValue(), '121', `${width}: keyboard retains single-sample precision`);
+    for (const index of [0, 1, 119, 120, 121, 239, 240]) {
+      await input.evaluate((el, i) => { el.value = String(i); el.dispatchEvent(new Event('input', { bubbles: true })); }, index);
+      const bounds = await page.locator('#ball .big-t-at').evaluate((el) => {
+        const r = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
+        return { left: r.left, right: r.right, min: parent.left, max: parent.right };
+      });
+      assert.ok(bounds.left >= bounds.min - 1 && bounds.right <= bounds.max + 1, `${width}: coordinate ${index} fits its axis`);
+    }
+
+    axis = await overlay.boundingBox();
+    await gesture(axis.x + axis.width * .7, axis.y + 20, -axis.width * .1, 0);
+    assert.ok(Number(await input.inputValue()) > 120, `${width}: chart remains touch-draggable`);
+
+    for (const [path, id] of [['/learn/', 'signal'], ['/visn/', 'ball-view']]) {
+      await page.goto(origin + path);
+      const sample = page.locator(`#${id}`);
+      const range = sample.locator('.scrub input');
+      await range.scrollIntoViewIfNeeded();
+      const track = await sample.locator('.overlay').boundingBox();
+      const rangeBox = await range.boundingBox();
+      await gesture(track.x + track.width * .2, rangeBox.y + rangeBox.height / 2, track.width * .6, 0);
+      const result = await sample.evaluate((fig) => {
+        const range = fig.querySelector('.scrub input');
+        const frame = JSON.parse(fig.querySelector('[data-frames]').textContent).frames[Number(range.value)];
+        return { index: Number(range.value), max: Number(range.max), t: frame.t, text: range.getAttribute('aria-valuetext') };
+      });
+      assert.ok(Math.abs(result.index / result.max - .8) < .02, `${width}: ${id} follows touch along its axis`);
+      assert.ok(result.text.startsWith(`t = ${result.t}:`), `${width}: ${id} exposes the sampled reading`);
+    }
+    await context.close();
+  }
+  console.log('Touch scrolling, precise drags, instant taps and keyboard checked at 320px and 390px.');
+
   const noScript = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
   const page = await noScript.newPage();
   page.setDefaultTimeout(10000);

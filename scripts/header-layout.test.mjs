@@ -26,6 +26,83 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await new Promise((ok) => server?.close(ok)); });
 
+for (const mobile of [false, true]) {
+  for (const width of [320, 390]) {
+    test(`public pages stay within ${width}px with ${mobile ? 'touch' : 'classic scrollbars'}`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      try {
+        for (const path of ['/', '/learn/', '/install/', '/ecosystem/', '/visn/', '/roadmap/', '/changelog/', '/404.html']) {
+          await page.goto(`${origin}${path}`);
+          await page.evaluate(() => document.fonts.ready);
+          const check = async (state) => {
+            const size = await page.evaluate(() => {
+              const { scrollY } = window;
+              scrollTo({ left: 100, top: scrollY, behavior: 'instant' });
+              const result = { client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth, scrollX };
+              scrollTo({ left: 0, top: scrollY, behavior: 'instant' });
+              return result;
+            });
+            assert.ok(size.scroll <= size.client + 1, `${path} ${state}: ${JSON.stringify(size)}`);
+            assert.equal(size.scrollX, 0, `${path} ${state}: ${JSON.stringify(size)}`);
+          };
+          await check('initial');
+          await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+          await check('scrolled');
+          await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+          const menu = page.getByRole('button', { name: 'Menu', exact: true });
+          if (await menu.isVisible()) {
+            await menu.click();
+            await check('menu open');
+            await page.keyboard.press('Escape');
+          }
+          const summary = page.locator('details > summary:visible').first();
+          if (await summary.count()) {
+            await summary.click();
+            await check('disclosure open');
+          }
+          for (const slider of await page.locator('input[type="range"]:visible').all()) {
+            await slider.focus();
+            await page.keyboard.press('Home');
+            await check('slider start');
+            await page.keyboard.press('End');
+            await check('slider end');
+          }
+        }
+      } finally { await context.close(); }
+    });
+  }
+}
+
+for (const [width, textScale] of [[320, 1], [375, 1], [414, 1], [320, 2]]) {
+  test(`install section rules fit the mobile viewport at ${width}px and ${textScale}x text`, async () => {
+    const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}/install/`);
+      if (textScale !== 1) await page.addStyleTag({ content: `html { font-size: ${textScale * 100}% }` });
+      await page.evaluate(() => document.fonts.ready);
+      const layout = await page.evaluate(() => {
+        const section = document.querySelector('.install-steps > .section');
+        const rect = section.getBoundingClientRect();
+        const rule = getComputedStyle(section, '::before');
+        const pre = document.querySelector('.command pre');
+        pre.scrollLeft = pre.scrollWidth;
+        return {
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth,
+          ruleLeft: rect.left + parseFloat(rule.left),
+          ruleRight: rect.right - parseFloat(rule.right),
+          codeScroll: pre.scrollLeft,
+        };
+      });
+      assert.equal(layout.document, layout.viewport, JSON.stringify(layout));
+      assert.ok(Math.abs(layout.ruleLeft) < 1 && Math.abs(layout.ruleRight - width) < 1, JSON.stringify(layout));
+      assert.ok(layout.codeScroll > 0, JSON.stringify(layout));
+    } finally { await context.close(); }
+  });
+}
+
 for (const width of [390, 1024, 1440]) {
   test(`wordmark retains its x position during compaction and transition at ${width}px`, async () => {
     const page = await browser.newPage({ viewport: { width, height: 800 } });

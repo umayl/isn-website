@@ -349,48 +349,53 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   input.addEventListener('pointerdown', () => fig.setAttribute('data-dragging', ''));
   for (const type of ['pointerup', 'pointercancel', 'blur']) input.addEventListener(type, () => fig.removeAttribute('data-dragging'));
 
-  // The chart is the control too, on the same mapping as the slider: a press
-  // with a mouse or pen sets t at once; a finger sets it with a tap or a
-  // sideways drag, so a vertical swipe still scrolls the page. Near an
-  // instant, t snaps to it: an instant is too narrow to hit by hand.
-  const indexAt = (clientX) => {
+  // Touch waits for a tap or sideways drag, so scrolling over either the
+  // chart or the native range does not immediately change the reading.
+  const indexAt = (clientX, snap = true) => {
     const chartLeft = chart.getBoundingClientRect().left;
     const style = getComputedStyle(overlay);
     const left = chartLeft + parseFloat(style.left);
     const width = parseFloat(style.width);
     if (!(width > 0)) return Math.max(0, at);
     const px = Math.max(0, Math.min(width, clientX - left));
-    for (const m of data.instants) if (Math.abs(m.x * width - px) <= (coarse.matches ? 14 : 8)) return m.i;
+    if (snap) for (const m of data.instants) if (Math.abs(m.x * width - px) <= (coarse.matches ? 14 : 8)) return m.i;
     return Math.round((px / width) * (n - 1));
   };
   let drag = null;
-  chart.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    stop();
+  const begin = (e) => {
+    if (e.button !== 0 || e.target === input) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch', live: e.pointerType !== 'touch' };
     if (drag.live) {
-      chart.setPointerCapture(e.pointerId);
+      stop();
+      e.currentTarget.setPointerCapture(e.pointerId);
       fig.setAttribute('data-dragging', '');
       show(indexAt(e.clientX), { user: true });
     }
-  });
-  chart.addEventListener('pointermove', (e) => {
+  };
+  const move = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.live) {
       const dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
       if (dy > 8 && dy > dx) { drag = null; return; }
-      if (dx > 6) { drag.live = true; fig.setAttribute('data-dragging', ''); }
+      if (dx > 6 && dx > dy) { stop(); drag.live = true; fig.setAttribute('data-dragging', ''); }
     }
-    if (drag.live) show(indexAt(e.clientX), { user: true });
-  });
+    if (drag.live) show(indexAt(e.clientX, !drag.touch), { user: true });
+  };
   const end = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (e.type === 'pointerup' && drag.touch && !drag.live) show(indexAt(e.clientX), { user: true });
+    if (e.type === 'pointerup' && drag.touch && !drag.live) {
+      stop();
+      show(indexAt(e.clientX), { user: true });
+    }
     drag = null;
     fig.removeAttribute('data-dragging');
   };
-  chart.addEventListener('pointerup', end);
-  chart.addEventListener('pointercancel', end);
+  for (const target of [chart, fig.querySelector('.scrub')]) {
+    target.addEventListener('pointerdown', begin);
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', end);
+    target.addEventListener('pointercancel', end);
+  }
 
   // Steps, the next change, and the named instants.
   const controls = fig.querySelector('.controls');
