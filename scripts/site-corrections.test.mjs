@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { examples } from '../src/content/examples.mjs';
-import { chapters, evidence, readmeAt, roadmapAt, support } from '../src/content/roadmap.mjs';
+import { chapters, evidence, evidenceTests, readmeAt, roadmapAt, support } from '../src/content/roadmap.mjs';
 import { shell } from '../src/layout.mjs';
 import { formatValue } from '../src/lib/isn.mjs';
 import { isGitHubFileView } from '../src/lib/checks.mjs';
@@ -56,8 +56,8 @@ test('roadmap tiers describe status, not executable ISN entries or time operator
   assert.match(copy, /: value/);
 
   const css = readFileSync(new URL('../src/css/site.css', import.meta.url), 'utf8');
-  assert.match(css, /\.tier-group\[data-tier="horizon"\] \.blk::before \{ content: "\[⇒ "/);
-  assert.match(css, /\.tier-group\[data-tier="horizon"\] \.blk::after \{ content: "\]"/);
+  assert.match(css, /\.tier-group\[data-tier="horizon"\] \.bracket-label::before \{ content: "\[⇒ "/);
+  assert.match(css, /\.tier-group\[data-tier="horizon"\] \.bracket-label::after \{ content: "\]"/);
 });
 
 test('roadmap evidence preserves its source tick and labels the scope clarification', () => {
@@ -68,6 +68,23 @@ test('roadmap evidence preserves its source tick and labels the scope clarificat
   });
   assert.match(page.body, /\[⇒\]<\/code> never does/);
   assert.match(page.body, /Clarification: <code class="nt">\[⇒\]<\/code> denotes the enclosing span, not inherently infinity/);
+});
+
+test('roadmap groups status without repeated item labels and keeps evidence accessible', () => {
+  const { body } = roadmapPage({
+    base: '/',
+    statusTable: () => '',
+    hl: { lines: (text) => [[{ text, role: null }]] },
+  });
+  assert.match(body, /<h3 class="sub">Now: built and tested<\/h3>/);
+  assert.doesNotMatch(body, /id="evidence-two-counters"[^>]*>\s*<span class="tier/);
+  assert.match(body, /id="evidence-two-counters"[\s\S]*?<summary>Test names<\/summary>[\s\S]*?two_counters_halting_machine/);
+  assert.match(body, /id="horizon-medical"[\s\S]*?<p class="caveat">No clinical validation exists or is claimed\.<\/p>\s*<details>/);
+  assert.match(body, /id="next-workbench"[^>]*>\s*<p class="target-context">Next:/);
+  assert.match(body, /class="bracket-label" aria-hidden="true"/);
+  assert.match(body, /id="now-lean"[\s\S]*?not yet merged to the pinned public revision/);
+  assert.equal(evidenceTests, 'https://github.com/umayl/isn');
+  assert.equal((body.match(/href="mailto:oladapo\.oye@proton\.me"/g) ?? []).length, 1);
 });
 
 test('GitHub documentation links land on repository home pages', () => {

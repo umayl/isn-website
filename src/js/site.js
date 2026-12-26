@@ -57,8 +57,8 @@ function readoutRow(f, r, fig) {
 // Where each instrument stands is kept in the history entry, so Back returns
 // to the same t even when the page is not restored from the cache (§79).
 const saved = () => (history.state && typeof history.state === 'object' ? history.state : {});
-const remember = (id, i) => {
-  try { history.replaceState({ ...saved(), [`t:${id}`]: i }, ''); } catch { /* history unavailable */ }
+const remember = (id, t) => {
+  try { history.replaceState({ ...saved(), [`t:${id}`]: t }, ''); } catch { /* history unavailable */ }
 };
 
 // A label that does not fit its segment is hidden; the title still names it.
@@ -70,7 +70,7 @@ function fitLabels(root) {
 }
 
 // Code and terminals scroll in their own box only when they must; only then
-// are they a named, focusable region, with an edge that shows there is more.
+// are they a named, focusable region for native scrolling.
 function fitScroller(el) {
   const over = el.scrollWidth > el.clientWidth + 1;
   el.classList.toggle('is-scrollable', over);
@@ -83,6 +83,116 @@ function fitScroller(el) {
     el.removeAttribute('role');
     el.removeAttribute('aria-label');
   }
+}
+
+function sourceExplorer(fig, data, currentFrame) {
+  const panel = fig.querySelector('[data-source-explorer]');
+  if (!panel) return () => {};
+  const code = fig.querySelector('pre.code');
+  const lines = [...code.querySelectorAll('.ln')];
+  const scopes = [...fig.querySelectorAll('.scopes .row')];
+  const hint = panel.querySelector('[data-source-hint]');
+  const status = panel.querySelector('[data-source-status]');
+  const clear = panel.querySelector('[data-source-clear]');
+  const copy = panel.querySelector('[data-source-copy]');
+  const fallback = panel.querySelector('[data-source-fallback]');
+  const selected = new Set();
+  let preview = null;
+  let anchor = null;
+  const text = (line) => [...line.childNodes].slice(1).map((node) => node.textContent).join('');
+  const updateSelection = () => {
+    for (const line of lines) {
+      const on = selected.has(Number(line.dataset.line));
+      line.classList.toggle('is-selected', on);
+      line.setAttribute('aria-checked', String(on));
+    }
+    status.textContent = selected.size ? `${selected.size} ${selected.size === 1 ? 'line' : 'lines'} selected` : 'No lines selected';
+    clear.disabled = copy.disabled = selected.size === 0;
+    fallback.hidden = true;
+  };
+  const inspect = (line) => {
+    preview = line;
+    const number = line ? Number(line.dataset.line) : null;
+    const entries = line ? data.entries.filter((e) => number >= e.line && number <= e.endLine) : [];
+    for (const item of lines) item.classList.toggle('is-inspecting', item === line);
+    for (const row of scopes) row.classList.toggle('is-inspecting', entries.some((entry) => Number(row.dataset.entry) === entry.index));
+    if (!line) {
+      hint.textContent = 'Hover or focus a line. Click or press Space to select; Shift selects a range.';
+      return;
+    }
+    const frame = currentFrame();
+    const supplied = frame.rows.filter((row) => row.l === `line ${number}`).map((row) => row.k ?? 'the value');
+    const relation = supplied.length
+      ? `Supplies ${supplied.join(', ')} at t = ${frame.t}.`
+      : `Not listed as a direct source of a displayed value at t = ${frame.t}.`;
+    const scope = entries.length === 1 ? `Scope ${entries[0].scopeText}. `
+      : entries.length ? `Scopes on this line: ${entries.map((entry) => entry.scopeText).join(', ')}. ` : '';
+    hint.textContent = `Line ${number}. ${scope}${relation}`;
+  };
+  const choose = (line, range) => {
+    const number = Number(line.dataset.line);
+    if (range && anchor !== null) {
+      for (let i = Math.min(anchor, number); i <= Math.max(anchor, number); i++) selected.add(i);
+    } else {
+      if (selected.has(number)) selected.delete(number);
+      else selected.add(number);
+      anchor = number;
+    }
+    updateSelection();
+  };
+  for (const [index, line] of lines.entries()) {
+    line.setAttribute('role', 'checkbox');
+    line.setAttribute('aria-checked', 'false');
+    line.setAttribute('aria-label', `Line ${line.dataset.line}: ${text(line).trim()}`);
+    line.setAttribute('aria-describedby', hint.id);
+    line.tabIndex = index === 0 ? 0 : -1;
+    line.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') inspect(line); });
+    line.addEventListener('pointerleave', () => inspect(lines.includes(document.activeElement) ? document.activeElement : null));
+    line.addEventListener('focus', () => {
+      for (const item of lines) item.tabIndex = item === line ? 0 : -1;
+      inspect(line);
+    });
+    line.addEventListener('blur', () => inspect(null));
+    line.addEventListener('click', (event) => {
+      line.focus({ preventScroll: true });
+      choose(line, event.shiftKey);
+    });
+    line.addEventListener('keydown', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        choose(line, event.shiftKey);
+      } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? lines.length - 1
+          : Math.max(0, Math.min(lines.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+        if (event.shiftKey) {
+          if (anchor === null) anchor = Number(line.dataset.line);
+          choose(lines[next], true);
+        }
+        lines[next].focus();
+      }
+    });
+  }
+  clear.addEventListener('click', () => {
+    selected.clear();
+    anchor = null;
+    updateSelection();
+  });
+  copy.addEventListener('click', async () => {
+    const value = lines.filter((line) => selected.has(Number(line.dataset.line))).map(text).join('\n');
+    try {
+      await navigator.clipboard.writeText(value);
+      status.textContent = 'Selected lines copied';
+      fallback.hidden = true;
+    } catch {
+      fallback.querySelector('textarea').value = value;
+      fallback.hidden = false;
+      status.textContent = 'Copy unavailable. Use the field below to copy manually.';
+    }
+  });
+  code.dataset.explorable = '';
+  panel.hidden = false;
+  return () => inspect(preview);
 }
 
 const sized = 'ResizeObserver' in window ? new ResizeObserver((entries) => {
@@ -201,6 +311,7 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
 
   let at = -1;
   let previousWinners = '';
+  let refreshExplorer = () => {};
   const show = (i, { user = false } = {}) => {
     i = Math.max(0, Math.min(n - 1, i));
     const moved = i !== at;
@@ -225,10 +336,11 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
       seg.classList.toggle('is-active', f.e.includes(Number(seg.dataset.entry)) && atSegment);
     }
     fig.toggleAttribute('data-gap', f.gap);
+    refreshExplorer();
     lead(moved && sourceChanged && user !== 'init' && !fig.hasAttribute('data-dragging') && !input.matches(':active'));
     previousWinners = winners;
     input.setAttribute('aria-valuetext', valueText(f));
-    if ((user === true || user === 'input') && moved) remember(fig.id, i);
+    if ((user === true || user === 'input') && moved) remember(fig.id, f.t);
     // Tells listeners (motion.js) that the reading changed, as a slider would.
     if (moved && user !== 'input' && user !== 'init') fig.dispatchEvent(new Event('input', { bubbles: true }));
   };
@@ -294,10 +406,8 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     } else if (b.dataset.jump) show(Number(b.dataset.jump), { user: true });
   });
 
-  // The hero advances at a steady cadence; each displayed reading remains a
-  // precomputed reader sample. It stops when anyone takes hold of t and never
-  // starts under reduced motion.
-  let timer = 0, held = false, playing = false;
+  // Playback is user-initiated; each reading remains a precomputed sample.
+  let timer = 0, playing = false;
   const perStep = data.frames.length > 1 ? 1000 / (0.9 / Math.abs(Number(data.frames[1].t.replace('−', '-')) - Number(data.frames[0].t.replace('−', '-')))) : 1000;
   const label = () => {
     if (!play) return;
@@ -308,9 +418,9 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   const tick = () => {
     timer = 0;
     if (!playing) return;
-    if (held) { timer = setTimeout(tick, perStep); return; }
+    const started = performance.now();
     show(at >= n - 1 ? 0 : at + 1);
-    timer = setTimeout(tick, perStep);
+    timer = setTimeout(tick, Math.max(0, perStep - (performance.now() - started)));
   };
   function start() {
     if (!play || playing) return;
@@ -327,12 +437,6 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   }
   if (play) {
     play.addEventListener('click', () => (playing ? stop() : start()));
-    // Pointing at or focusing the stream holds it, without stopping it.
-    const hold = (on) => { held = on; };
-    fig.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hold(true); });
-    fig.addEventListener('pointerleave', () => hold(false));
-    fig.addEventListener('focusin', (e) => { if (e.target !== play) hold(true); });
-    fig.addEventListener('focusout', () => hold(false));
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([en]) => { if (!en.isIntersecting) stop(); }).observe(fig);
     }
@@ -340,19 +444,32 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
 
   // Back and Forward: a page restored from the cache keeps the slider's
   // value, and a page loaded again finds its t in the history entry.
-  const restore = () => {
+  const keptIndex = () => {
     const kept = saved()[`t:${fig.id}`];
-    show(Number.isInteger(kept) ? kept : Number(input.value), { user: 'init' });
+    if (typeof kept === 'string') {
+      const index = data.frames.findIndex((f) => f.t === kept);
+      return index < 0 ? null : index;
+    }
+    if (!Number.isInteger(kept)) return null;
+    // The earlier ball slider stored indexes for -1..5 in 0.1 steps.
+    if (fig.id === 'ball' && n === 241 && kept >= 0 && kept <= 60) {
+      const t = -1 + kept / 10;
+      const index = data.frames.findIndex((f) => Math.abs(Number(f.t.replace('−', '-')) - t) < 1e-9);
+      return index < 0 ? null : index;
+    }
+    return kept;
+  };
+  const restore = () => {
+    show(keptIndex() ?? Number(input.value), { user: 'init' });
   };
   addEventListener('pageshow', (e) => { if (e.persisted) { stop(); restore(); } });
-  const kept = saved()[`t:${fig.id}`];
-  show(Number.isInteger(kept) ? kept : Number(input.value), { user: 'init' });
+  show(keptIndex() ?? Number(input.value), { user: 'init' });
+  refreshExplorer = sourceExplorer(fig, data, () => data.frames[at]);
   fig.querySelector('.scrub').hidden = false;
   controls.hidden = false;
   fitLabels(fig);
   sized?.observe(chart);
-  if (play && !Number.isInteger(kept) && !reduced.matches) start();
-  else label();
+  label();
 }
 
 // Copy buttons. The text stays on the page to select by hand.

@@ -39,7 +39,7 @@ export const TIERS = {
 export const hero = {
   kicker: 'Roadmap',
   title: 'Every value, accounted for.',
-  lede: 'The world changes in two ways at once: smoothly, and all of a sudden. ISN writes both in one notation and names the line behind every value it reads. This is the evidence so far, the plan, and how far it could reach.',
+  lede: 'ISN describes smooth and sudden change in one notation, and names the line behind every value. Explore what is built, what is planned, and the evidence behind it.',
 };
 
 export const mission = {
@@ -83,7 +83,7 @@ export const evidence = [
     tests: ['fret_fsm_conditions_agree_with_fret', 'fret_fsm_timings_agree_with_fret', 'fret_fsm_monitors_agree_with_fret_on_every_short_trace'],
   },
 ];
-export const evidenceTests = `${DEMOS}/tests/demos.rs`;
+export const evidenceTests = DEMOS;
 export const evidenceBacking = { label: 'ROADMAP I.H, Harder demonstrations', anchor: 'ih-harder-demonstrations' };
 
 // 05. The workbench plan (absorbs the old /workbench/ page).
@@ -142,8 +142,8 @@ export const PROPERTIES = {
   },
   proofs: {
     name: 'Proved semantics',
-    text: 'The rules a reading leans on (one winner, swapping, containment, layers, hints, termination, exact comparisons, two counters, static checks) are proved in README VIII, and each section is machine-checked in Lean 4 against a mathematical model of a reading. The Rust reader and parser are not verified. Some statements are checked only with limits, and four remain unchecked.',
-    tier: 'now',
+    text: 'The rules a reading leans on (one winner, swapping, containment, layers, hints, termination, exact comparisons, two counters, static checks) are proved in README VIII. Local work not yet merged to the pinned public revision machine-checks each section in Lean 4 against a mathematical model of a reading. The Rust reader and parser are not verified. Some statements are checked only with limits, and four remain unchecked.',
+    tier: 'next',
     pending: 'isn push',
     backing: [{ label: 'README VIII', href: readmeAt('viii-formal-proofs') }, { label: 'ROADMAP VI, Proofs', href: roadmapAt('vi-proofs') }],
   },
@@ -273,7 +273,7 @@ export const now = [
   {
     id: 'lean',
     title: 'The semantics, machine-checked in Lean',
-    text: 'All ten sections of README VIII (definitions, one winner, swapping neighbours, containment, layers, hints, termination, exact comparisons, two counters, static checks) are machine-checked in Lean 4 with Mathlib, one file per section, using only Lean\'s standard axioms. The proofs are about a mathematical model of a reading; the Rust reader and parser are not verified. "Every read finishes" is proved only for finite coordinates and finite starts. What each section leaves out is listed beside it.',
+    text: 'In local work not yet merged to the pinned public revision, all ten sections of README VIII (definitions, one winner, swapping neighbours, containment, layers, hints, termination, exact comparisons, two counters, static checks) are machine-checked in Lean 4 with Mathlib, one file per section, using only Lean\'s standard axioms. The proofs are about a mathematical model of a reading; the Rust reader and parser are not verified. "Every read finishes" is proved only for finite coordinates and finite starts. What each section leaves out is listed beside it.',
     status: 'ISN',
     pending: 'isn push',
     rev: '9433b68',
@@ -382,7 +382,7 @@ export const horizon = [
     domain: 'Power grids and energy scheduling',
     title: 'Schedules that stack, and settle exactly.',
     faces: 'The kind of problem grid operators and energy schedulers face: base tariffs, demand-response events, maintenance windows and emergency overrides, all overlapping in time, all needing an auditable answer to what applied at 14:05.',
-    how: 'Each schedule is a layer; an override wins only its own window and only the keys it names, a property proved in README VIII.E and machine-checked in Lean against its model. Exact rationals make every settlement reproducible to the last digit. The planned static checks find conflicts from scope endpoints alone.',
+    how: 'Each schedule is a layer; an override wins only its own window and only the keys it names, a property proved in README VIII.E and machine-checked in local, unmerged Lean work against its model. Exact rationals make every settlement reproducible to the last digit. The planned static checks find conflicts from scope endpoints alone.',
     properties: ['layers', 'exact', 'provenance', 'proofs'],
     firstStep: [{ label: 'I.C Check', anchor: 'ic-check' }, { label: 'II Benchmarks', anchor: 'ii-benchmarks' }],
   },
@@ -445,7 +445,7 @@ export const horizon = [
     domain: 'Verification and certification evidence',
     title: 'Traceability as a by-product, not a deliverable.',
     faces: 'Safety standards in the spirit of DO-178C and ISO 26262 ask for traceability from requirement to behaviour, and evidence that the tools mean what they say. Producing it is often most of the cost.',
-    how: 'Provenance already ties each value to its line. Requirement monitors are ordinary streams, and the FRET case study shows they can match an established tool\'s formulas. The core properties of the semantics are machine-checked in Lean 4 (scope: the mathematical model of a reading, not the Rust reader). Next come the remaining proof gaps and ever / never queries with an honest unproven outcome. This is a research direction; ISN is not qualified or certified under any standard.',
+    how: 'Provenance already ties each value to its line. Requirement monitors are ordinary streams, and the FRET case study shows they can match an established tool\'s formulas. Local, unmerged work machine-checks the core properties of the semantics in Lean 4 (scope: the mathematical model of a reading, not the Rust reader). Next come the remaining proof gaps and ever / never queries with an honest unproven outcome. This is a research direction; ISN is not qualified or certified under any standard.',
     properties: ['provenance', 'proofs', 'outcomes', 'layers'],
     firstStep: [{ label: 'VI Proofs', anchor: 'vi-proofs' }, { label: 'I.D ever / never', anchor: 'id-queries' }],
   },
@@ -566,7 +566,7 @@ export const principles = [
   { title: 'Composition over features', text: 'The workbench is planned to add no meaning. Visualisation, inspection and verification are different queries over the same object.' },
   { title: 'Every value has an author', text: 'Provenance is not a debugging aid bolted on later. It is how a reading is defined.' },
   { title: 'Exact by default, approximate by label', text: 'Decimal literals read as exact rationals today. The roadmap extends that to every number, and has approximate results say which solver and step width made them.' },
-  { title: 'Proved, then tested', text: 'The core rules are proved in the specification and machine-checked in Lean 4 against its model, and the roadmap ticks an item only when a test reproduces it or lake build checks it.' },
+  { title: 'Proved, then tested', text: 'The core rules are proved in the specification; local, unmerged work machine-checks them in Lean 4 against its model. The roadmap ticks an item only when a test reproduces it or lake build checks it.' },
   { title: 'Open by construction', text: 'MIT licensed. Views and imports are planned to be named by GitHub owner, repository and commit, so there is no central namespace to lock anyone in.' },
 ];
 
@@ -617,5 +617,5 @@ export const chapters = [
 
 export const coda = {
   title: 'Built in the open.',
-  text: 'The specification, the reader, VISN, the editor grammar and this site are MIT licensed and public. Read the roadmap, run the reader, or open an issue.',
+  text: 'The specification, the reader, VISN, the editor grammar and this site are MIT licensed and public.',
 };

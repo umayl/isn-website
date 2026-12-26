@@ -10,7 +10,7 @@ export const PROJECTS = [
   {
     name: 'ISN', repo: 'isn',
     what: 'The specification, its grammar and the reference implementation: a Rust library and the command-line tool.',
-    state: `Built: the grammar, the reader, ${nt('isn check')} and ${nt('isn json')}. Planned: warnings, hints and info; the queries; proofs in Lean.`,
+    state: `Built at the pinned public revision: the grammar, the reader, ${nt('isn check')} and ${nt('isn json')}. Planned: warnings, hints and info; the queries; proofs in Lean. Local, unmerged work machine-checks the model; the Rust reader and parser are not verified, and four statements remain unchecked.`,
   },
   {
     name: 'VISN', repo: 'visn',

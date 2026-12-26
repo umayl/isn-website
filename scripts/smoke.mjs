@@ -264,6 +264,14 @@ try {
     }
 
     if (path === '/learn/') {
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const overflowing = await page.locator('.pull code').evaluateAll((codes) => codes
+          .filter((code) => code.scrollWidth > code.clientWidth + 1)
+          .map((code) => code.textContent));
+        if (overflowing.length) problems.push(`/learn/ at ${width}px: pull notation overflows: ${overflowing.join('; ')}`);
+      }
+      await page.setViewportSize({ width: 1280, height: 900 });
       const row = page.locator('table.readings tbody tr').filter({ hasText: '2.999' });
       if (!(await row.innerText()).includes('≈1.0946e-7')) problems.push('/learn/: the long exact reading has no compact approximation');
       const exact = row.locator('details.exact-value');
@@ -273,14 +281,44 @@ try {
       if (!(await exact.evaluate((el) => el.open)) || !(await exact.locator('code').innerText()).includes('8967/81920000000')) {
         problems.push('/learn/: the exact rational is not available from the reading disclosure');
       }
+      const continuation = await page.locator('#signal').evaluate((fig) => {
+        const run = fig.querySelector('.open-start.open-end');
+        const legend = fig.querySelector('.key-open');
+        if (!run || !legend) return null;
+        const narrow = document.createElement('i');
+        narrow.className = 'bar open-start open-end';
+        narrow.style.width = '6px';
+        fig.querySelector('.track').append(narrow);
+        const result = {
+          mask: getComputedStyle(run).maskImage,
+          left: getComputedStyle(run, '::before').borderInlineStartStyle,
+          right: getComputedStyle(run, '::after').borderInlineEndStyle,
+          narrowWidth: narrow.offsetWidth,
+          narrowLeft: getComputedStyle(narrow, '::before').borderInlineStartStyle,
+          narrowRight: getComputedStyle(narrow, '::after').borderInlineEndStyle,
+          legendImage: getComputedStyle(legend).backgroundImage,
+          legendLeft: getComputedStyle(legend).borderInlineStartStyle,
+          legendRight: getComputedStyle(legend).borderInlineEndStyle,
+        };
+        narrow.remove();
+        return result;
+      });
+      if (!continuation || continuation.mask !== 'none' || continuation.left !== 'dotted' ||
+          continuation.right !== 'dotted' || continuation.narrowWidth !== 6 ||
+          continuation.narrowLeft !== 'dotted' || continuation.narrowRight !== 'dotted' ||
+          continuation.legendImage !== 'none' || continuation.legendLeft !== 'dotted' ||
+          continuation.legendRight !== 'dotted') {
+        problems.push(`/learn/#signal: continuation marks or their legend are missing or faded: ${JSON.stringify(continuation)}`);
+      }
     }
 
     if (path === '/roadmap/') {
+      await page.locator('#tiers-chapter .chapter-note summary').click();
       const copy = await page.locator('#tiers-chapter').innerText();
       if (!copy.includes('not ISN time operators') || !copy.includes('not inherently infinity')) {
         problems.push('/roadmap/: the status-shape explanation is missing');
       }
-      const block = page.locator('.tier-group[data-tier="horizon"] .blk').first();
+      const block = page.locator('.tier-group[data-tier="horizon"] .bracket-label').first();
       const brackets = await block.evaluate((el) => ({
         before: getComputedStyle(el, '::before').content,
         after: getComputedStyle(el, '::after').content,
@@ -380,11 +418,103 @@ try {
   const interactionPage = await interactionContext.newPage();
   await interactionPage.goto(origin + '/', { waitUntil: 'networkidle' });
   await interactionPage.evaluate(() => document.fonts.ready);
+  const playbackInput = interactionPage.locator('#ball .scrub input');
+  const playButton = interactionPage.locator('#ball [data-play]');
+  const idleStart = await playbackInput.inputValue();
+  await interactionPage.waitForTimeout(500);
+  if (await playbackInput.inputValue() !== idleStart ||
+      await playButton.getAttribute('aria-pressed') !== 'false' ||
+      await playButton.innerText() !== 'Play t') {
+    problems.push('/#ball: the example changed without user input');
+  }
+  const explorerPage = await interactionContext.newPage();
+  await explorerPage.goto(origin + '/', { waitUntil: 'networkidle' });
+  const explorer = explorerPage.locator('#ball');
+  const initialT = await explorer.locator('.scrub input').inputValue();
+  const line = (n) => explorer.locator(`.code .ln[data-line="${n}"]`);
+  await line(10).hover();
+  if (!(await explorer.locator('[data-source-hint]').innerText()).includes('Supplies velocity at t = 2.') ||
+      !(await explorer.locator('.scopes .row[data-entry="2"]').evaluate((el) => el.classList.contains('is-inspecting'))) ||
+      await explorer.locator('.scrub input').inputValue() !== initialT) {
+    problems.push('/#ball: hovering a source line did not show its actual scope and reading without moving t');
+  }
+  await line(6).hover();
+  if (!(await explorer.locator('[data-source-hint]').innerText()).includes('Not listed as a direct source of a displayed value at t = 2.')) {
+    problems.push('/#ball: the source hint overstates what the displayed attribution shows');
+  }
+  await line(7).click();
+  await line(10).click({ modifiers: ['Shift'] });
+  const chosen = await explorer.locator('.code .ln[aria-checked="true"]').evaluateAll((els) => els.map((el) => Number(el.dataset.line)));
+  if (chosen.join(',') !== '7,8,9,10' || await explorer.locator('.scrub input').inputValue() !== initialT) {
+    problems.push('/#ball: selecting a range changed t or selected the wrong source lines');
+  }
+  await explorerPage.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('clipboard denied'); } } });
+  });
+  await explorer.locator('[data-source-copy]').click();
+  const manual = explorer.locator('[data-source-fallback] textarea');
+  if (!(await manual.isVisible()) || !(await manual.inputValue()).includes('mass: empty,')) {
+    problems.push('/#ball: clipboard failure did not offer the selected source for manual copying');
+  }
+  await explorer.locator('[data-source-clear]').click();
+  await line(2).focus();
+  await explorerPage.keyboard.press('Space');
+  await explorerPage.keyboard.press('Shift+ArrowDown');
+  if (await line(2).getAttribute('aria-checked') !== 'true' || await line(3).getAttribute('aria-checked') !== 'true' ||
+      await line(3).evaluate((el) => el !== document.activeElement)) {
+    problems.push('/#ball: keyboard selection or range navigation failed');
+  }
+  if (await explorer.locator('pre.code').evaluate((el) => getComputedStyle(el).userSelect) !== 'none') {
+    problems.push('/#ball: the interactive source permits native text selection');
+  }
+  await explorerPage.close();
+  const noScriptContext = await browser.newContext({ javaScriptEnabled: false });
+  const noScriptPage = await noScriptContext.newPage();
+  await noScriptPage.goto(origin + '/');
+  if (await noScriptPage.locator('#ball pre.code').evaluate((el) => getComputedStyle(el).userSelect) === 'none' ||
+      await noScriptPage.locator('#ball [data-source-explorer]').isVisible()) {
+    problems.push('/#ball: the no-script source is not normally selectable');
+  }
+  await noScriptContext.close();
+  const historyPage = await interactionContext.newPage();
+  await historyPage.goto(origin + '/', { waitUntil: 'networkidle' });
+  await historyPage.evaluate(() => history.replaceState({ ...history.state, 't:ball': 25 }, ''));
+  await historyPage.reload({ waitUntil: 'networkidle' });
+  const historyInput = historyPage.locator('#ball .scrub input');
+  if (!(await historyInput.getAttribute('aria-valuetext'))?.startsWith('t = 1.5:')) {
+    problems.push('/#ball: a legacy saved index restored the wrong coordinate');
+  }
+  await historyInput.focus();
+  await historyPage.keyboard.press('ArrowRight');
+  if (await historyPage.evaluate(() => history.state['t:ball']) !== '1.525') {
+    problems.push('/#ball: the updated coordinate was not stored in history');
+  }
+  await historyPage.reload({ waitUntil: 'networkidle' });
+  if (!(await historyInput.getAttribute('aria-valuetext'))?.startsWith('t = 1.525:')) {
+    problems.push('/#ball: the saved coordinate did not survive reload');
+  }
+  await historyPage.close();
+  await playButton.click();
+  if (await playButton.getAttribute('aria-pressed') !== 'true' || await playButton.innerText() !== 'Pause t') {
+    problems.push('/#ball: pointer playback did not display its playing state');
+  }
+  try {
+    await interactionPage.waitForFunction((initial) => document.querySelector('#ball .scrub input').value !== initial, idleStart, { timeout: 2000 });
+  } catch {
+    problems.push('/#ball: pointer playback did not advance while the pointer remained over the control');
+  }
+  await playButton.click();
+  const pausedAt = await playbackInput.inputValue();
+  await interactionPage.waitForTimeout(200);
+  if (await playButton.getAttribute('aria-pressed') !== 'false' || await playButton.innerText() !== 'Play t' ||
+      await playbackInput.inputValue() !== pausedAt) {
+    problems.push('/#ball: pointer pause did not stop playback');
+  }
   const playStart = await interactionPage.evaluate(() => {
     const fig = document.querySelector('#ball');
     const input = fig.querySelector('.scrub input');
     const frames = JSON.parse(fig.querySelector('script[data-frames]').textContent).frames;
-    const start = frames.findIndex((f) => f.t === '1.5');
+    const start = frames.findIndex((f) => f.t === '1.9');
     window.__playbackSamples = [];
     fig.addEventListener('input', (event) => {
       if (event.target !== fig) return;
@@ -411,7 +541,7 @@ try {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     return start;
   });
-  if (playStart < 0) problems.push('/#ball: playback test could not find t = 1.5');
+  if (playStart < 0) problems.push('/#ball: playback test could not find t = 1.9');
   const screenFrames = [];
   const pageTimeOrigin = await interactionPage.evaluate(() => performance.timeOrigin);
   const screencast = await interactionContext.newCDPSession(interactionPage);
@@ -424,12 +554,11 @@ try {
   await screencast.send('Page.startScreencast', {
     format: 'jpeg', quality: 45, maxWidth: 1280, maxHeight: 900, everyNthFrame: 1,
   });
-  const playButton = interactionPage.locator('#ball [data-play]');
   await playButton.focus();
   await interactionPage.keyboard.press('Enter');
   if (await playButton.getAttribute('aria-pressed') !== 'true') problems.push('/#ball: keyboard did not start playback');
-  await interactionPage.waitForFunction(() => window.__playbackSamples?.length >= 7, null, { timeout: 7000 });
-  const playback = await interactionPage.evaluate(() => window.__playbackSamples);
+  await interactionPage.waitForFunction(() => window.__playbackSamples?.length >= 11, null, { timeout: 7000 });
+  const playback = await interactionPage.evaluate(() => window.__playbackSamples.slice(0, 11));
   await interactionPage.keyboard.press('Enter');
   await interactionPage.waitForTimeout(100);
   await screencast.send('Page.stopScreencast');
@@ -446,7 +575,7 @@ try {
     : NaN;
   if (screenFrameIntervals.length < 4) problems.push(`/#ball: CDP screencast captured only ${screenFrameIntervals.length + 1} compositor frames during the sample updates`);
   const playbackTimes = playback.map((sample) => sample.t);
-  const expectedPlayback = ['1.6', '1.7', '1.8', '1.9', '2', '2.1', '2.2'];
+  const expectedPlayback = ['1.925', '1.95', '1.975', '2', '2.025', '2.05', '2.075', '2.1', '2.125', '2.15', '2.175'];
   if (JSON.stringify(playbackTimes) !== JSON.stringify(expectedPlayback)) {
     problems.push(`/#ball: playback frames ${playbackTimes.join(', ')} differed from ${expectedPlayback.join(', ')}`);
   }
@@ -465,7 +594,7 @@ try {
   const medianSampleChange = sortedSampleIntervals.length
     ? sortedSampleIntervals[Math.floor(sortedSampleIntervals.length / 2)]
     : NaN;
-  const impactStep = playback.findIndex((sample, i) => sample.t === '2' && playback[i + 1]?.t === '2.1');
+  const impactStep = playback.findIndex((sample, i) => sample.t === '2' && playback[i + 1]?.t === '2.025');
   const impactStepMs = impactStep >= 0 ? playback[impactStep + 1].at - playback[impactStep].at : NaN;
   if (!Number.isFinite(medianSampleChange) || !Number.isFinite(impactStepMs) || impactStepMs >= 350) {
     problems.push(`/#ball: playback sample-change cadence stalled at the impact (${impactStepMs.toFixed(1)} ms)`);
@@ -574,6 +703,20 @@ try {
     reducedMotion: 'reduce',
   });
   const reducedPage = await reducedContext.newPage();
+  await reducedPage.addInitScript(() => {
+    const animate = Element.prototype.animate;
+    window.__leaderAnimations = [];
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      if (this.matches('#ball svg.leaders path')) {
+        window.__leaderAnimations.push({
+          keyframes: animation.effect.getKeyframes(),
+          duration: animation.effect.getTiming().duration,
+        });
+      }
+      return animation;
+    };
+  });
   await reducedPage.goto(origin + '/', { waitUntil: 'networkidle' });
   const reducedFig = reducedPage.locator('#ball');
   const reducedPlay = reducedFig.locator('[data-play]');
@@ -583,25 +726,34 @@ try {
   await reducedPage.keyboard.press('Home');
   const reducedStart = await reducedFig.evaluate((fig) => JSON.parse(fig.querySelector('script[data-frames]').textContent).frames[Number(fig.querySelector('.scrub input').value)].t);
   const boundaryIndex = await reducedFig.evaluate((fig) => JSON.parse(fig.querySelector('script[data-frames]').textContent).frames.findIndex((frame) => frame.t === '2'));
-  for (let i = 0; i < boundaryIndex; i++) await reducedPage.keyboard.press('ArrowRight');
+  for (let i = 0; i < boundaryIndex - 1; i++) await reducedPage.keyboard.press('ArrowRight');
+  await reducedPage.evaluate(() => { window.__leaderAnimations = []; });
+  await reducedPage.keyboard.press('ArrowRight');
   const reducedResult = await reducedFig.evaluate((fig) => {
     const input = fig.querySelector('.scrub input');
     const frames = JSON.parse(fig.querySelector('script[data-frames]').textContent).frames;
-    const pathAnimations = [...fig.querySelectorAll('svg.leaders path')].flatMap((path) => path.getAnimations());
+    const frame = frames[Number(input.value)];
     return {
-      t: frames[Number(input.value)].t,
+      t: frame.t,
       reading: fig.querySelector('.readout').innerText,
       aria: input.getAttribute('aria-valuetext'),
-      animatedPaths: pathAnimations.length,
-      translatedPaths: pathAnimations.some((animation) => animation.effect.getKeyframes().some((keyframe) => keyframe.strokeDashoffset !== undefined)),
+      expectedLeaders: frame.rows.filter((row) => /^line \d+$/.test(row.l)).length,
+      animations: window.__leaderAnimations,
     };
   });
   if (reducedStart !== '−1' || reducedResult.t !== '2' || !reducedResult.reading.includes('stopped') || !reducedResult.aria.includes('t = 2')) {
     problems.push('/#ball: keyboard did not expose exact values across the impact with reduced motion');
   }
-  if (!reducedResult.animatedPaths || reducedResult.translatedPaths) problems.push('/#ball: reduced motion did not use a non-drawing leader transition');
+  const fades = reducedResult.animations;
+  if (!reducedResult.expectedLeaders || fades.length !== reducedResult.expectedLeaders ||
+      fades.some(({ keyframes, duration }) => !(duration > 0) || keyframes.length < 2 ||
+        !(Number(keyframes[0].opacity) < Number(keyframes.at(-1).opacity)) ||
+        keyframes.some((keyframe) => keyframe.strokeDashoffset !== undefined ||
+          keyframe.strokeDasharray !== undefined || keyframe.transform !== undefined))) {
+    problems.push('/#ball: reduced motion did not use a non-drawing leader transition');
+  }
   await reducedContext.close();
-  console.log(`Interaction evidence: state sample-change intervals [${sampleChangeIntervals.map((ms) => ms.toFixed(1)).join(', ')}] ms (median ${medianSampleChange.toFixed(1)}; t=2?2.1 ${impactStepMs.toFixed(1)}); CDP compositor screencast capture intervals during sample updates: ${screenFrameIntervals.length} intervals, median ${medianScreenFrame.toFixed(2)} ms / p95 ${p95ScreenFrame.toFixed(2)} ms; pointer event-to-state median ${medianDrag.toFixed(2)} ms / p95 ${p95Drag.toFixed(2)} ms over ${dragResult.latencies.length} updates; touch drag reached t = ${touchResult.t}; reduced-motion keyboard read the t = 2 impact immediately.`);
+  console.log(`Interaction evidence: state sample-change intervals [${sampleChangeIntervals.map((ms) => ms.toFixed(1)).join(', ')}] ms (median ${medianSampleChange.toFixed(1)}; t=2 to 2.025 ${impactStepMs.toFixed(1)}); CDP compositor screencast capture intervals during sample updates: ${screenFrameIntervals.length} intervals, median ${medianScreenFrame.toFixed(2)} ms / p95 ${p95ScreenFrame.toFixed(2)} ms; pointer event-to-state median ${medianDrag.toFixed(2)} ms / p95 ${p95Drag.toFixed(2)} ms over ${dragResult.latencies.length} updates; touch drag reached t = ${touchResult.t}; reduced-motion keyboard read the t = 2 impact immediately.`);
 
   // 3. Core Web Vitals, on every page from a cold cache over DevTools' Slow
   // 4G: the gate for speed. Weight is only reported by the build.

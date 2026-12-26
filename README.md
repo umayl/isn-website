@@ -20,6 +20,8 @@ The pages are the modules in [`src/pages/`](src/pages/), listed in `PAGES` in `b
 
 A sample with an axis has a slider over a finite, precomputed display range and step; these are choices for the example, not limits in ISN. It shows the reference reader's answer at each sampled coordinate; `src/js/site.js` only shows those build-time readings and does not interpolate or read new coordinates. Without JavaScript, the slider is hidden and the sample shows its reading at one coordinate.
 
+On the home example, hovering or focusing a source line identifies its scope and whether it is listed as a direct source of a displayed value, without moving the coordinate. It does not claim to trace every dependency. Lines can be selected individually or as a Shift range, then copied; keyboard users can move between lines with the arrow keys. If clipboard access fails, the selected source is available for manual copying. Without JavaScript the source remains selectable normally.
+
 ## Building
 
 Node and npm (CI uses Node 26), and the reader:
@@ -36,7 +38,7 @@ npm run build
 npm test
 ```
 
-`npm run build` writes the site to `dist/`. `npm run test:unit` runs the focused local tests. `npm test` runs those tests, builds the site, then serves `dist/` the way Cloudflare will and loads every page in a browser (see [Checks](#checks)).
+`npm run build` writes the site to `dist/`. `npm run test:unit` runs the focused local tests. `npm test` runs those tests, builds the site, then serves `dist/` the way Cloudflare will and loads every page in a browser, including navigation and layout checks (see [Checks](#checks)).
 
 The build reads these environment variables:
 
@@ -68,6 +70,7 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 
 `npm test` then serves `dist/` with a local server that stands in for Cloudflare's static assets, and checks:
 
+- pointer selection on controls and changing instrument values, while prose, non-interactive examples, commands and exact values remain selectable; keyboard and touch input and the no-script fallback are also exercised at desktop and mobile widths;
 - every page answers 200 with the `Content-Security-Policy` header from `dist/_headers`;
 - every file a page or the stylesheet refers to answers 200, and files under `/assets/` are cached as immutable;
 - a missing page, a missing page under a folder and a missing asset each answer 404 with the 404 page;
@@ -79,7 +82,7 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 
 ## Theme and fonts
 
-The stylesheet maps the workbench's editorial theme to role-based tokens. The site is light; code blocks are dark. The timeline uses line weight and pattern for the scope, winning line, point and gap; only gaps use the meaning colour. When the system requests reduced motion, the cursor jumps directly to its new position and the winning marks crossfade. The home-page player advances at a steady 0.9 coordinate units per second without an extra dwell at named instants; each readout and accessible value is the exact precomputed reader sample, never an interpolated number. The smoke test reports sample-state intervals separately from CDP-captured compositor screencast-frame intervals; those captures are not a monitor-refresh or FPS guarantee.
+The stylesheet maps the workbench's editorial theme to role-based tokens. The site is light; code blocks are dark. The timeline uses line weight and pattern for the scope, winning line, point and gap; only gaps use the meaning colour. When the system requests reduced motion, the cursor jumps directly to its new position and the winning marks crossfade. The home-page player starts only on request and advances through reader-verified samples spaced 0.025 coordinate units apart, at a nominal 0.9 units per second without an extra dwell at named instants. Hovering or focusing the figure does not silently pause it; its readout and accessible value are never interpolated. The smoke test reports sample-state intervals separately from CDP-captured compositor screencast-frame intervals; those captures are not a monitor-refresh or FPS guarantee.
 
 Text is set in Instrument Sans, and notation in Victor Mono. [`src/lib/fonts.mjs`](src/lib/fonts.mjs) subsets the vendored sources to WOFF2 at build time, using the actual pages to check coverage in the notation face. Both fonts are self-hosted; their SIL Open Font License 1.1 notices are in [`fonts/`](fonts/) and published under `/assets/` alongside the fonts.
 

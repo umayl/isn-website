@@ -1,12 +1,12 @@
 import { inline, instrumentParts, nt, readingsTable, terminal } from '../lib/render.mjs';
 
-// The home page: the problem in plain words, then the ball playing on its
+// The home page: the problem in plain words, then the ball on its
 // axis, which is the hero's object. Status lives on /roadmap/; this page
 // carries one line that links there.
 export default function home(c) {
   const { hl, v, a, base } = c;
   const at2 = v.ball.readings.find((r) => r.at === '2').lines;
-  const p = instrumentParts(hl, a.ball, v.ball, { id: 'ball', rev: c.rev, autoplay: true });
+  const p = instrumentParts(hl, a.ball, v.ball, { id: 'ball', rev: c.rev, playback: true, explore: true });
   return {
     path: '/',
     title: null,
@@ -27,6 +27,11 @@ export default function home(c) {
 <div class="hero-source">
 ${p.head}
 ${p.code}
+<div class="source-explorer" data-source-explorer hidden>
+<p id="ball-source-hint" data-source-hint>Hover or focus a line. Click or press Space to select; Shift selects a range.</p>
+<div class="source-actions"><span data-source-status aria-live="polite">No lines selected</span><button type="button" data-source-clear disabled>Clear</button><button type="button" data-source-copy disabled>Copy selected</button></div>
+<label data-source-fallback hidden>Copy manually<textarea readonly aria-label="Selected source lines"></textarea></label>
+</div>
 ${p.readout}
 <svg class="leaders" aria-hidden="true"></svg>
 </div>

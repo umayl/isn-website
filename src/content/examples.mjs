@@ -28,7 +28,7 @@ const signal = `signal() {
 export const examples = {
   ball: {
     file: 'ball.isn', source: ball, stream: 'ball', query: 'ball(0_t)', shown: 'ball(0ₜ)',
-    axis: { min: -1, max: 5, den: 10 }, start: '2', readme: 'i-a-first-stream', instants: { 2: 'impact' },
+    axis: { min: -1, max: 5, den: 40 }, start: '2', readme: 'i-a-first-stream', instants: { 2: 'impact' },
     readings: [
       { at: '-1', display: 'no value' },
       { at: '0', display: '{ velocity: falling }', lines: { velocity: 3 } },

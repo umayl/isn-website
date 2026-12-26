@@ -188,25 +188,26 @@ const LEGEND = `<ul class="legend" aria-label="How to read the chart">
 
 // The parts of an instrument, for a page that lays them out itself (the home
 // hero). Whatever holds them needs the attributes in `attrs`.
-export function instrumentParts(hl, a, ex, { id, rev, autoplay = false }) {
+export function instrumentParts(hl, a, ex, { id, rev, playback = false, explore = false }) {
   const start = a.frames.findIndex((f) => Math.abs(f.t - Number(ex.start)) < 1e-9);
   if (start < 0) throw new Error(`${ex.id}: start ${ex.start} is not a sampled coordinate`);
   const f = a.frames[start];
   const data = frameData(a, ex, start);
+  if (explore) data.entries = a.entries.map(({ index, line, endLine, scopeText }) => ({ index, line, endLine, scopeText }));
   const rowsMax = Math.max(...data.frames.map((fr) => fr.rows.length));
   const tLen = Math.max(...data.frames.map((fr) => [...fr.t].length));
   const marks = instants(a, ex);
   const scrub = `<div class="scrub" hidden><label class="vh" for="${id}-t">Move <i>t</i> in ${esc(ex.file)}</label><input type="range" id="${id}-t" name="${id}-t" min="0" max="${a.frames.length - 1}" step="1" value="${start}" autocomplete="off" aria-valuetext="${esc(valueText(f))}"></div>`;
   const jumps = marks.map((m) => `<button type="button" class="jump" data-jump="${m.index}">t = ${esc(m.t)}${m.name ? ` · ${esc(m.name)}` : ''}<span class="jump-line">, line ${m.line}</span></button>`).join('');
   const controls = `<div class="controls" hidden role="group" aria-label="Step t in ${esc(ex.file)}">
-${autoplay ? '<button type="button" class="play" data-play aria-pressed="false"><span class="play-icon" aria-hidden="true"></span><span class="play-label">Play t</span></button>' : ''}
+${playback ? '<button type="button" class="play" data-play aria-pressed="false"><span class="play-icon" aria-hidden="true"></span><span class="play-label">Play t</span></button>' : ''}
 <button type="button" class="step" data-step="-1" aria-label="Step t back">−</button><button type="button" class="step" data-step="1" aria-label="Step t forward">+</button>
 <button type="button" class="next-change" data-next>Next change</button>
 ${jumps}
 </div>`;
   return {
     start,
-    attrs: `id="${id}" data-instrument data-motion="figure" data-example-id="${esc(`${rev.slice(0, 7)}:${ex.file}`)}"${autoplay ? ' data-autoplay' : ''} style="--x:${xOf(a, f.t).toFixed(4)}"`,
+    attrs: `id="${id}" data-instrument data-motion="figure" data-example-id="${esc(`${rev.slice(0, 7)}:${ex.file}`)}" style="--x:${xOf(a, f.t).toFixed(4)}"`,
     head: `<p class="instrument-head"><code>${esc(ex.file)}</code><span>read as ${inline(hl, ex.shown)} by the reference reader at <code>${esc(rev.slice(0, 7))}</code></span></p>`,
     code: code(hl, ex.source, { won: f.lines, label: `${ex.file}, the source`, file: ex.file }),
     timeline: timeline(hl, a, ex, start, { id, scrub }),
