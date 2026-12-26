@@ -3,9 +3,8 @@
 //
 //   ISN_BIN     the reader to run (default: `isn` on PATH)
 //   ISN_REPO    a checkout of umayl/isn holding the pinned revision
-//               (default: ../isn). README.md and ROADMAP.md are read from it
-//               at that revision, or else from GitHub, and every link into
-//               them is checked against their headings.
+//               (default: ../isn). README.md is read from it at that revision,
+//               or else from GitHub, to check sample section names.
 //   ISN_README  README.md to check against instead
 //   BASE_PATH   the path the site is served under (default: /)
 import { execFileSync } from 'node:child_process';
@@ -51,9 +50,8 @@ if (!rev) stop('isn-rev', ['has no 40-character revision of umayl/isn']);
 
 const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 });
 
-// A document of umayl/isn at the same revision as the reader, for checking the
-// links into it: from ISN_README (README.md only), from a local checkout with
-// git, or from GitHub.
+// The README at the reader's revision, used to check sample section names.
+// Read it from ISN_README, a local checkout, or GitHub.
 async function atRev(file) {
   if (file === 'README.md' && process.env.ISN_README) return { text: readFileSync(process.env.ISN_README, 'utf8'), from: process.env.ISN_README };
   const repo = resolve(process.env.ISN_REPO ?? join(ROOT, '..', 'isn'));
@@ -68,15 +66,9 @@ async function atRev(file) {
   stop(`${file} of umayl/isn`, [`not found at ${rev.slice(0, 7)} in ${repo} (ISN_REPO), ISN_README or on GitHub`]);
 }
 
-const README = `${GITHUB}/isn/blob/main/README.md`;
-const ROADMAP = `${GITHUB}/isn/blob/main/ROADMAP.md`;
 const spec = await atRev('README.md');
-const docs = [
-  { name: 'README.md', url: README, anchors: githubAnchors(spec.text) },
-  { name: 'ROADMAP.md', url: ROADMAP, anchors: githubAnchors((await atRev('ROADMAP.md')).text) },
-];
-log(`Links into umayl/isn are checked against README.md and ROADMAP.md from ${spec.from}.`);
-const unknown = Object.entries(examples).filter(([, ex]) => ex.readme && !docs[0].anchors.has(ex.readme));
+log(`Sample section names are checked against README.md from ${spec.from}.`);
+const unknown = Object.entries(examples).filter(([, ex]) => ex.readme && !githubAnchors(spec.text).has(ex.readme));
 if (unknown.length) stop('Samples that name a section the README does not have', unknown.map(([id, ex]) => `${id}: #${ex.readme}`));
 
 // A reader built in a checkout of umayl/isn should be built from the pinned
@@ -112,9 +104,9 @@ const ctx = {
   hl, v, a, base, rev,
   fmt: fmtNumber,
   spec: `${GITHUB}/isn`,
-  readme: (anchor) => `${README}#${anchor}`,
-  jsonDoc: `${GITHUB}/isn/blob/main/docs/json.md`,
-  roadmap: ROADMAP,
+  readme: (_anchor) => `${GITHUB}/isn`,
+  jsonDoc: `${GITHUB}/isn`,
+  roadmap: `${GITHUB}/isn`,
   statusTable,
   json: { request: jsonRequest, response: jsonResponse },
   install: `cargo install --locked --git ${GITHUB}/isn --rev ${rev} isn`,
@@ -209,7 +201,7 @@ ${base}*
 // 5. Check what was written. Weight is reported, not budgeted: the gate is
 // Core Web Vitals under Slow 4G in the smoke test. Only an accident (an
 // unsubset font, a raw image) trips the backstop.
-const { problems, pages: built } = checkSite(DIST, { base, docs });
+const { problems, pages: built } = checkSite(DIST, { base });
 const pageWeights = weights(DIST, built);
 for (const w of pageWeights) {
   if (w.total > WEIGHT_BACKSTOP) problems.push(`${w.page}: a first visit downloads ${(w.total / 1024).toFixed(1)} kB, over the ${WEIGHT_BACKSTOP / 1024} kB backstop; is a font unsubset or an image uncompressed?`);

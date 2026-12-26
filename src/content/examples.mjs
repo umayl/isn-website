@@ -42,8 +42,9 @@ export const examples = {
   },
   signal: {
     file: 'signal.isn', source: signal, stream: 'signal', query: 'signal', shown: 'signal',
-    axis: { min: -1, max: 7, den: 4 }, start: '3', readme: 'iib-streams-and-scopes', instants: { 3: 'the point scope' },
+    axis: { min: -2, max: 7, den: 4 }, start: '3', readme: 'iib-streams-and-scopes', instants: { 3: 'the point scope' },
     readings: [
+      { at: '-2', display: '0', lines: { _: 2 } },
       { at: '-1', display: '0', lines: { _: 2 } },
       { at: '0', display: '1', lines: { _: 3 } },
       { at: '2.5', display: '1' },

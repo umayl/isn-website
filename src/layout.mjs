@@ -66,7 +66,7 @@ export function shell({ base, path, title, description, body, assets, spec, og =
 <meta name="description" content="${esc(description)}">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f1f2f4">
-<link rel="icon" href="${base}favicon.ico" sizes="32x32">
+<link rel="icon" href="${base}favicon.ico" sizes="16x16 32x32">
 <link rel="icon" href="${base}favicon.svg" type="image/svg+xml">
 ${canonical ? `<link rel="canonical" href="${canonical}">\n<meta property="og:url" content="${canonical}">\n` : ''}<meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description)}">
@@ -96,7 +96,7 @@ ${anchored(body)}
 <footer class="site-footer">
 <div class="footer-axis" aria-hidden="true"></div>
 <div class="footer-grid">
-<p class="footer-name"><strong>ISN</strong>, Interval-Scoped Notation, is designed and written by Oladapo Oyelaja.</p>
+<p class="footer-name"><strong>ISN</strong>, Interval-Scoped Notation. Written by Oladapo Oyelaja — “umayl”.</p>
 <ul class="footer-repos" aria-label="Repositories">
 <li><a href="${GITHUB}/isn">${ext('umayl/isn')}</a></li>
 <li><a href="${GITHUB}/visn">${ext('umayl/visn')}</a></li>

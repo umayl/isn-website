@@ -1,4 +1,5 @@
 import { code, inline, instrument, nt, readingsTable, terminal } from '../lib/render.mjs';
+import { formatValue } from '../lib/isn.mjs';
 
 const STEPS = [
   ['axis', 'One axis, streams and scopes'],
@@ -13,6 +14,8 @@ const STEPS = [
 export default function learn(c) {
   const { hl, v, a } = c;
   const r = (id, at) => v[id].readings.find((x) => x.at === at);
+  const exactDrop = r('drop', '2.999').reading.value.key;
+  const compactDrop = formatValue(exactDrop);
   const step = (i, body, pull = null) => `<section class="step" data-motion="section" id="step-${i + 1}" data-step-section aria-labelledby="${STEPS[i][0]}">
 <div class="step-head"><span class="step-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>
 <p class="kicker">Step ${i + 1} of ${STEPS.length}</p>
@@ -29,7 +32,7 @@ ${body}
 <header class="page-head">
 <p class="kicker">Learn</p>
 <h1>Learn ISN in seven steps</h1>
-<p class="lede">Each step is a short example from the specification, read by the reference reader. Move <i>t</i> to read a stream anywhere along its axis; every reading names the line that supplied it.</p>
+<p class="lede">Each step is a short example from the specification, read by the reference reader. Move <i>t</i> through a precomputed sample of its displayed axis; every reading names the line that supplied it.</p>
 </header>
 
 <div class="learn-grid">
@@ -43,6 +46,7 @@ ${step(0, `
 <p>The subscript <i>t</i> marks the axis of progression. It is most naturally read as time, but nothing makes it temporal: it can be distance, temperature, an index or any other trajectory. ${nt('2ₜ')} is a coordinate; ${nt('2')} is a number. There is one axis, and inside a value a bare ${nt('t')} is the coordinate being read.</p>
 <p>A stream is a name, optional inputs and a body of entries. Each entry is a scope, a colon and a value:</p>
 ${instrument(hl, a.signal, v.signal, { id: 'signal', rev: c.rev })}
+<p class="range-note"><strong>Displayed sample:</strong> <i>t</i> = −2 to 7, in ¼-unit steps. This finite window is for this example, not a boundary in ISN.</p>
 <p>${nt('signal')} reads ${r('signal', '-1').got} before 0, ${r('signal', '0').got} from 0 to 5, ${r('signal', '3').got} at exactly 3, and ${r('signal', '6').got} again after 5. Line ${r('signal', '-1').lines._} is a fallback: a broad scope written first, which later scopes override wherever they apply. Even a constant has a scope.</p>
 <table>
 <caption>The five forms of scope</caption>
@@ -81,7 +85,7 @@ ${step(4, `
 <p>Some reads would never finish. A ball dropped from 4.9 bounces with half its speed each time:</p>
 ${code(hl, v.drop.source, { label: v.drop.file, file: v.drop.file })}
 ${readingsTable(v.drop, { caption: `${inline(hl, 'drop')}, read by the reference reader`, cols: ['key', 'note'] })}
-<p>Numbers are exact rationals: at 2.999 the height is ${nt(r('drop', '2.999').reading.value.key)}, not a rounded float. Each bounce lasts half as long as the one before, so the bounces pile up at <i>t</i> = 3. Without the rest scope ${inline(hl, '[3ₜ ⇒] : 0')}, a read at 3 would have to pass infinitely many bounces. Written last, the rest scope wins from 3 onward by order alone. ISN never iterates implicitly, solves equations or caps recursion at a depth of its own choosing. The host that runs a read sets its step budget, and a read that runs out of steps is reported as unfinished: not a value, and not an error. Specification: <a href="${c.readme('iiid5-accumulation')}">III.D.5 Accumulation</a>.</p>
+<p>Numbers remain exact in the reader. At 2.999, the compact display is ${nt(compactDrop.display)}${compactDrop.approximate ? ' (approximate)' : ''}; the exact rational remains available in the table above. Each bounce lasts half as long as the one before, so the bounces pile up at <i>t</i> = 3. Without the rest scope ${inline(hl, '[3ₜ ⇒] : 0')}, a read at 3 would have to pass infinitely many bounces. Written last, the rest scope wins from 3 onward by order alone. ISN never iterates implicitly, solves equations or caps recursion at a depth of its own choosing. The host that runs a read sets its step budget, and a read that runs out of steps is reported as unfinished: not a value, and not an error. Specification: <a href="${c.readme('iiid5-accumulation')}">III.D.5 Accumulation</a>.</p>
 `, [inline(hl, '[3ₜ ⇒] : 0'), 'Written last, the rest scope ends the infinite bounce by order alone.'])}
 
 ${step(5, `

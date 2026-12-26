@@ -22,13 +22,11 @@ ${inner}
 </section>`;
 }
 
-// The three tiers on one axis: Now as closed blocks, Next as outlines whose
-// end is still open, Horizon as a band that runs off the page. Each block is
-// one item below, and links to it. Each tier is named by its own scope:
-// closed, open at the end, and open at both ends.
-const GRAMMAR = { now: '[a ⇒ b]', next: '[a ⇒]', horizon: '[⇒]' };
+// The bracket forms are schematic labels for project status, not executable
+// entries or operators. Each item remains a link to its full description.
+const TIER_SHAPES = { now: '[a ⇒ b]', next: '[a ⇒]', horizon: '[⇒]' };
 const tierAxis = (hl) => {
-  const name = (id, count) => `<p class="tier-name"><span class="tier-label">${esc(TIERS[id].label)}</span> <code class="gram" aria-hidden="true">${inline(hl, GRAMMAR[id])}</code> <span class="tier-count">${count}</span></p>`;
+  const name = (id, count) => `<p class="tier-name"><span class="tier-label">${esc(TIERS[id].label)}</span> <code class="gram" aria-hidden="true">${inline(hl, TIER_SHAPES[id])}</code> <span class="tier-count">${count}</span></p>`;
   const blocks = (id, items, label) => items.map((item) => `<li><a class="blk" href="#${id}-${esc(item.id)}"><span class="vh">${esc(TIERS[id].label)}: </span>${esc(label(item))}</a></li>`).join('');
   return `<figure class="tier-axis">
 <ol class="tier-band">
@@ -36,7 +34,7 @@ const tierAxis = (hl) => {
 <li class="tier-group" data-tier="next">${name('next', `${next.length} planned`)}<ol class="tier-blocks">${blocks('next', next, (i) => i.title)}</ol></li>
 <li class="tier-group" data-tier="horizon">${name('horizon', `${horizon.length} imagined`)}<ol class="tier-blocks">${blocks('horizon', horizon, (i) => i.title)}</ol></li>
 </ol>
-<figcaption>Every item on this page, on one axis from built to imagined. Each block links to its item.</figcaption>
+<figcaption>Every item, arranged from built to imagined. Brackets are schematic scope shapes, not complete executable ISN entries or status operators; each block links to its item.</figcaption>
 </figure>`;
 };
 
@@ -50,7 +48,7 @@ ${tier('now')}
 <details>
 <summary>Backed by ${item.backing.length} roadmap ${item.backing.length === 1 ? 'tick' : 'ticks'}</summary>
 <ul>
-${item.backing.map((b) => `<li>${link(roadmapAt(b.anchor), `ROADMAP ${b.section}`)}: ${rich(b.tick)}</li>`).join('\n')}
+${item.backing.map((b) => `<li>${link(roadmapAt(b.anchor), `ROADMAP ${b.section}`)}: ${rich(b.tick)}${b.note ? ` <small class="source-note">Clarification: ${rich(b.note)}.</small>` : ''}</li>`).join('\n')}
 </ul>
 ${row ? `<p>Status table: ${esc(row.name)}, <a href="https://github.com/umayl/${esc(row.repo)}">umayl/${esc(row.repo)}</a>.</p>` : ''}
 </details>

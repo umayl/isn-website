@@ -7,6 +7,74 @@ export const slice = (source, span) => enc(source).subarray(span.start, span.end
 
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 
+function formatFraction(numerator, denominator, precision) {
+  let n = BigInt(numerator);
+  let d = BigInt(denominator);
+  if (d === 0n) return null;
+  const negative = (n < 0n) !== (d < 0n);
+  if (n < 0n) n = -n;
+  if (d < 0n) d = -d;
+  if (n === 0n) return { value: '0', approximate: false };
+
+  const ten = (power) => 10n ** BigInt(power);
+  let exponent = n.toString().length - d.toString().length;
+  if (exponent >= 0 ? n < d * ten(exponent) : n * ten(-exponent) < d) exponent--;
+
+  const scale = precision - 1 - exponent;
+  const top = scale >= 0 ? n * ten(scale) : n;
+  const bottom = scale < 0 ? d * ten(-scale) : d;
+  let rounded = top / bottom;
+  if (top % bottom * 2n >= bottom) rounded++;
+  if (rounded >= ten(precision)) {
+    rounded /= 10n;
+    exponent++;
+  }
+
+  const digits = rounded.toString().padStart(precision, '0');
+  const exact = scale >= 0
+    ? rounded * d === n * ten(scale)
+    : rounded * ten(-scale) * d === n;
+  let value;
+  if (exponent >= -4 && exponent <= 6) {
+    const point = exponent + 1;
+    if (point <= 0) value = `0.${'0'.repeat(-point)}${digits}`;
+    else if (point >= digits.length) value = `${digits}${'0'.repeat(point - digits.length)}`;
+    else value = `${digits.slice(0, point)}.${digits.slice(point)}`;
+    value = value.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  } else {
+    const tail = digits.slice(1).replace(/0+$/, '');
+    value = `${digits[0]}${tail ? `.${tail}` : ''}e${exponent >= 0 ? '+' : ''}${exponent}`;
+  }
+  return { value: `${negative ? '-' : ''}${value}`, approximate: !exact };
+}
+
+// Compact numeric summaries keep the reader's exact string alongside them.
+export function formatValue(value, precision = 6) {
+  const exact = String(value);
+  const number = /^([+-]?\d+)(?:\.(\d+))?$/.exec(exact);
+  if (number) {
+    const fraction = number[2] ?? '';
+    const formatted = formatFraction(`${number[1]}${fraction}`, `1${'0'.repeat(fraction.length)}`, precision);
+    return {
+      display: `${formatted.approximate ? '≈' : ''}${formatted.value}`,
+      exact,
+      hasRational: false,
+      approximate: formatted.approximate,
+    };
+  }
+
+  let hasRational = false;
+  let approximate = false;
+  const display = exact.replace(/(?<![\w.])([+-]?\d+)\/([+-]?\d+)(?![\w.])/g, (match, n, d) => {
+    const formatted = formatFraction(n, d, precision);
+    if (!formatted) return match;
+    hasRational = true;
+    approximate ||= formatted.approximate;
+    return `${formatted.approximate ? '≈' : ''}${formatted.value}`;
+  });
+  return { display, exact, hasRational, approximate };
+}
+
 export function fmtNumber(x) {
   const s = Number.isInteger(x) ? String(x) : String(Number(x.toFixed(3)));
   return s.replace('-', '−');

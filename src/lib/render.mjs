@@ -1,12 +1,23 @@
 // HTML pieces shared by the pages: code, timelines, readings. Structure only:
 // positions are inline, and nothing here decides how anything looks.
-import { fmtNumber } from './isn.mjs';
+import { fmtNumber, formatValue } from './isn.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pct = (x) => `${Number((x * 100).toFixed(3))}%`;
 
 // Notation typed in prose is always set as notation.
 export const nt = (s) => `<code class="nt">${esc(s)}</code>`;
+
+export function valueMarkup(value, attrs = '') {
+  const formatted = formatValue(value);
+  const label = formatted.approximate
+    ? ` aria-label="approximately ${esc(formatted.display.replace(/^≈/, ''))}"`
+    : '';
+  const exact = formatted.display === formatted.exact
+    ? ''
+    : `<details class="exact-value"><summary>Exact value</summary><code class="nt">${esc(formatted.exact)}</code></details>`;
+  return `<code class="nt"${attrs ? ` ${attrs}` : ''}${label}>${esc(formatted.display)}</code>${exact}`;
+}
 
 function tokens(line) {
   return line.map((t) => (t.role ? `<span class="tok-${t.role}">${esc(t.text)}</span>` : esc(t.text))).join('');
@@ -88,8 +99,12 @@ export function timeline(hl, a, ex, frameIndex, { id, scrub = '' } = {}) {
   };
   const scopes = a.entries.map((e) => `<li class="row${active.has(e.index) ? ' is-active' : ''}" data-motion="scope" data-entry="${e.index}"><span class="row-label"><span class="line-no">${e.line}</span> <span class="row-scope">${inline(hl, e.scopeText)}</span></span><span class="track">${e.runs.map((r) => span(r, 'bar')).join('')}${laneText(e)}</span></li>`).join('\n');
   const keys = a.rows.map((row) => `<li class="row" data-motion="scope"${row.name ? ` data-key="${esc(row.name)}"` : ''}><span class="row-label">${esc(row.name ?? 'value')}</span><span class="track">${row.segs.filter((s) => s.kind !== 'absent').map((s) => {
-    const attrs = `${s.entry >= 0 ? ` data-entry="${s.entry}"` : ''} data-kind="${s.kind}" title="${esc(segText(s))}"`;
-    return span(s, 'seg', attrs, s.kind === 'gap' ? '' : `<span>${esc(s.text)}</span>`);
+    const formatted = formatValue(s.text);
+    const title = formatted.display === s.text
+      ? segText(s)
+      : `${formatted.display}; exact ${s.text}${s.line ? `, line ${s.line}` : ''}`;
+    const attrs = `${s.entry >= 0 ? ` data-entry="${s.entry}"` : ''} data-kind="${s.kind}" title="${esc(title)}"`;
+    return span(s, 'seg', attrs, s.kind === 'gap' ? '' : `<span>${esc(formatted.display)}</span>`);
   }).join('')}</span></li>`).join('\n');
   const ticks = a.axis.ticks.map((t) => `<i class="tick${t.label ? ' major' : ''}" style="left:${pct(t.x)}"></i>`).join('');
   const ends = a.axis.endpoints.map((e) => `<i class="endpoint" style="left:${pct(e.x)}"></i>`).join('');
@@ -120,17 +135,20 @@ ${scrub}
 
 // The reading at the cursor, and the line behind each key.
 export function readoutRows(f) {
-  if (f.kind === 'gap') return [{ k: null, v: 'no value', l: 'no scope covers t' }];
-  return f.keys.map((k) => ({ k: k.name, v: k.display, l: k.line ? `line ${k.line}` : k.kind === 'gap' ? 'no scope' : '' }));
+  if (f.kind === 'gap') return [{ k: null, v: 'no value', exact: 'no value', l: 'no scope covers t' }];
+  return f.keys.map((k) => {
+    const formatted = formatValue(k.display);
+    return { k: k.name, v: formatted.display, exact: formatted.exact, l: k.line ? `line ${k.line}` : k.kind === 'gap' ? 'no scope' : '' };
+  });
 }
 
 export function readout(ex, f, rowsMax = 1, tLen = 1) {
-  const rows = readoutRows(f).map((r) => `<div${r.k ? ` data-key="${esc(r.k)}"` : ''}><dt>${esc(r.k ?? (f.kind === 'gap' ? 'reading' : 'value'))}</dt><dd><code class="nt" data-motion="numeral">${esc(r.v)}</code> <small>${esc(r.l)}</small></dd></div>`).join('');
+  const rows = readoutRows(f).map((r) => `<div${r.k ? ` data-key="${esc(r.k)}"` : ''}><dt>${esc(r.k ?? (f.kind === 'gap' ? 'reading' : 'value'))}</dt><dd>${valueMarkup(r.exact, 'data-motion="numeral"')} <small>${esc(r.l)}</small></dd></div>`).join('');
   return `<p class="readout-at"><code class="nt">${esc(ex.shown)}</code> at</p><p class="coordinate nt" style="--t-len:${tLen}"><span data-t data-motion="numeral">${esc(f.label)}</span><span class="unit">ₜ</span></p><dl style="--rows:${rowsMax}">${rows}</dl>`;
 }
 
 export function valueText(f) {
-  const rows = readoutRows(f).map((r) => `${r.k ? `${r.k} ` : ''}${r.v}${r.l ? `, ${r.l}` : ''}`).join('; ');
+  const rows = readoutRows(f).map((r) => `${r.k ? `${r.k} ` : ''}${r.v}${r.exact !== r.v ? ` (approximately ${r.v.replace(/^≈/, '')}; exact ${r.exact})` : ''}${r.l ? `, ${r.l}` : ''}`).join('; ');
   return `t = ${f.label}: ${rows}`;
 }
 
@@ -155,7 +173,7 @@ export function readingsTable(ex, { caption = null, cols = ['lines'] } = {}) {
   };
   const head = { lines: 'Supplied by', key: 'Exact value', note: 'Phase' };
   const num = { key: ' class="num"' };
-  const rows = ex.readings.map((r) => `<tr><td class="num"><code class="nt">${esc(sameQuery ? r.at : r.query)}</code></td><td><code class="nt">${esc(r.got)}</code></td>${cols.map((c) => `<td${num[c] ?? ''}>${cell[c](r)}</td>`).join('')}</tr>`).join('');
+  const rows = ex.readings.map((r) => `<tr><td class="num"><code class="nt">${esc(sameQuery ? r.at : r.query)}</code></td><td>${valueMarkup(r.got)}</td>${cols.map((c) => `<td${num[c] ?? ''}>${cell[c](r)}</td>`).join('')}</tr>`).join('');
   const heads = [sameQuery ? '<i>t</i>' : 'Query', 'Reading', ...cols.map((c) => head[c])];
   return `<div class="table-scroll"><table class="readings">${caption ? `<caption>${caption}</caption>` : ''}<thead><tr>${heads.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }

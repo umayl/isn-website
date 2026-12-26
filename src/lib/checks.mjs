@@ -33,6 +33,8 @@ export function githubAnchors(markdown) {
   return out;
 }
 
+export const isGitHubFileView = (href) => /^https:\/\/github\.com\/[^/?#]+\/[^/?#]+\/(?:blob|tree)\//i.test(href);
+
 export function checkSite(dist, { base, docs = [] }) {
   const problems = [];
   const files = walk(dist);
@@ -62,6 +64,9 @@ export function checkSite(dist, { base, docs = [] }) {
       if (/^(https?:)?\/\//.test(src)) problems.push(`${rel}: loads ${src} from another origin`);
     }
     for (const href of attrs(html, 'href')) {
+      if (isGitHubFileView(href)) {
+        problems.push(`${rel}: user-facing GitHub link targets a file or directory view: ${href}`);
+      }
       if (/^(https?:|mailto:)/.test(href)) {
         // Links into documents of umayl/isn must name a heading they have.
         const doc = docs.find((d) => href.startsWith(`${d.url}#`));

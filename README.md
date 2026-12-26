@@ -18,7 +18,7 @@ The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) 
 
 The pages are the modules in [`src/pages/`](src/pages/), listed in `PAGES` in `build.mjs`.
 
-A sample with an axis has a slider, which moves along the axis and shows the reading at every coordinate it can reach. Each of those readings was computed by the reader at build time; `src/js/site.js` only shows them. Without JavaScript, the slider is hidden and the sample shows its reading at one coordinate.
+A sample with an axis has a slider over a finite, precomputed display range and step; these are choices for the example, not limits in ISN. It shows the reference reader's answer at each sampled coordinate; `src/js/site.js` only shows those build-time readings and does not interpolate or read new coordinates. Without JavaScript, the slider is hidden and the sample shows its reading at one coordinate.
 
 ## Building
 
@@ -36,13 +36,13 @@ npm run build
 npm test
 ```
 
-`npm run build` writes the site to `dist/`. `npm test` builds it, then serves `dist/` the way Cloudflare will and loads every page in a browser (see [Checks](#checks)).
+`npm run build` writes the site to `dist/`. `npm run test:unit` runs the focused local tests. `npm test` runs those tests, builds the site, then serves `dist/` the way Cloudflare will and loads every page in a browser (see [Checks](#checks)).
 
 The build reads these environment variables:
 
 - `ISN_BIN`: the reader to run. The default is `isn` on the path. A reader built in a checkout of umayl/isn, such as `../isn/target/release/isn`, works too; the build warns if that checkout is not at the pinned revision;
-- `ISN_REPO`: a checkout of umayl/isn that has the pinned revision. The default is `../isn`. Without one, the build fetches `README.md` and `ROADMAP.md` at that revision from GitHub;
-- `ISN_README`: a `README.md` to check links against instead;
+- `ISN_REPO`: a checkout of umayl/isn that has the pinned revision. The default is `../isn`. Without one, the build fetches `README.md` at that revision from GitHub;
+- `ISN_README`: a `README.md` to check sample section names against instead;
 - `BASE_PATH`: the path the site is served under. The default is `/`.
 
 `npm test` reads `BROWSER`, the installed browser it drives through Playwright: `msedge` by default on Windows and `chrome` elsewhere. No browser is downloaded.
@@ -59,7 +59,7 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - samples shown as equivalent must read the same at every coordinate of the slider;
 - every error sample is also run through `isn check`, which must exit with status 1. The output the pages show is that command's own output, captured at build time;
 - every section of the ISN README a sample names must exist;
-- every link into `README.md` and `ROADMAP.md` of umayl/isn must name a heading those files have at the pinned revision;
+- every user-facing GitHub file or directory link points to its repository's main page;
 - every internal link must reach a built page, and every `#anchor` an element on it;
 - no id is used twice on a page, and every `for`, `aria-labelledby`, `aria-describedby` and `aria-controls` names an id the page has;
 - nothing is loaded from another origin: no CDN, font host or analytics;
@@ -72,14 +72,20 @@ Readings are cached in `.cache/isn/`, one file per reader binary, keyed by the b
 - every file a page or the stylesheet refers to answers 200, and files under `/assets/` are cached as immutable;
 - a missing page, a missing page under a folder and a missing asset each answer 404 with the 404 page;
 - a folder without its trailing slash redirects to it, and `/_headers` is not served;
-- in the browser, every page has an `h1`, logs no error or warning and has no failed request, and loads the notation face wherever it shows code; every slider changes its reading when moved;
+- in the browser, every page has an `h1`, logs no error or warning and has no failed request, stays light under either system color scheme, and loads the notation face wherever it shows code; every slider changes its reading when moved;
+- the ecosystem menu's hover fill covers its row; roadmap status shapes are bracketed and described as schematic; the long rational has an explicitly approximate display with its exact value available; and the shared byline includes the lowercase handle;
+- playback verifies that the visible and accessible rows match each precomputed reader frame, and reports state-change intervals separately from CDP screencast-captured compositor intervals; screencast capture timing is not a monitor-refresh or FPS guarantee;
 - on every page, at 390×844 and 1440×900, from a cold cache over DevTools' Slow 4G, Largest Contentful Paint is at most 2.5 s and Cumulative Layout Shift at most 0.1.
 
 ## Theme and fonts
 
-The stylesheet maps the workbench's editorial theme to role-based tokens. The site is light; code blocks are dark. The timeline uses line weight and pattern for the scope, winning line, point and gap; only gaps use the meaning colour. When the system requests reduced motion, the cursor jumps directly to its new position and the winning marks crossfade.
+The stylesheet maps the workbench's editorial theme to role-based tokens. The site is light; code blocks are dark. The timeline uses line weight and pattern for the scope, winning line, point and gap; only gaps use the meaning colour. When the system requests reduced motion, the cursor jumps directly to its new position and the winning marks crossfade. The home-page player advances at a steady 0.9 coordinate units per second without an extra dwell at named instants; each readout and accessible value is the exact precomputed reader sample, never an interpolated number. The smoke test reports sample-state intervals separately from CDP-captured compositor screencast-frame intervals; those captures are not a monitor-refresh or FPS guarantee.
 
 Text is set in Instrument Sans, and notation in Victor Mono. [`src/lib/fonts.mjs`](src/lib/fonts.mjs) subsets the vendored sources to WOFF2 at build time, using the actual pages to check coverage in the notation face. Both fonts are self-hosted; their SIL Open Font License 1.1 notices are in [`fonts/`](fonts/) and published under `/assets/` alongside the fonts.
+
+The favicon uses the light site colors on both light and dark browser tabs; it does not follow the system scheme. [`static/favicon.svg`](static/favicon.svg) is the source for themed uses too: `--isn-icon-surface` colors the background, `--isn-icon-ink` the axis, `--isn-icon-current-wash` the scope fill, and `--isn-icon-current` the scope outline and cursor. A host such as the workbench can set those properties on an inline SVG from its selected theme. For a themed favicon, it can set them on the SVG root, serialize it and update the icon URL when the theme changes; page CSS does not inherit into an SVG loaded as an image or favicon. Such a URL must also be permitted by the host's content security policy. The ICO is a fixed-color fallback.
+
+For workbench themes, resolve references to colors first, then set all four properties: use `global.surface.ground` for surface and `global.ink.1` for ink. Use `global.meaning.current` for current when present, otherwise the resolved ink; use `global.meaning.currentWash` for current-wash when present, otherwise the resolved surface. This avoids falling back to the website's blue on themes that omit those optional roles. The chosen foreground and background still need enough contrast at icon size.
 
 ## Highlighting
 

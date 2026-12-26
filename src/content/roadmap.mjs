@@ -16,10 +16,10 @@
 // No item claims a user, partner, funder, deployment, certification or
 // measured result. Text may hold `code` spans, drawn in the notation face.
 
-const ROADMAP = 'https://github.com/umayl/isn/blob/main/ROADMAP.md';
-const README = 'https://github.com/umayl/isn/blob/main/README.md';
-export const roadmapAt = (anchor) => `${ROADMAP}#${anchor}`;
-export const readmeAt = (anchor) => `${README}#${anchor}`;
+const ISN_REPO = 'https://github.com/umayl/isn';
+// Keep named source sections as copy; GitHub links resolve to the repository overview.
+export const roadmapAt = (_anchor) => ISN_REPO;
+export const readmeAt = (_anchor) => ISN_REPO;
 
 export const TIERS = {
   now: {
@@ -57,21 +57,21 @@ export const questions = [
 
 // 03. Evidence: the harder demonstrations (ROADMAP I.H, ticked), each with
 // the tests in umayl/isn tests/demos.rs that run it.
-const DEMOS = 'https://github.com/umayl/isn/blob/main';
+const DEMOS = 'https://github.com/umayl/isn';
 export const evidence = [
   {
     id: 'two-counters',
     title: 'A two-counter machine, built from streams',
     text: 'The construction of README VIII.I runs a machine that halts after 10 steps, and one that never halts: it matches a direct simulation for 100 steps, and a search for its halting step ends unfinished when the budget runs out, never with a wrong answer.',
     readme: { label: 'README VIII.I', anchor: 'viiii-two-counters' },
-    files: [{ label: 'two_counters_halts.isn', href: `${DEMOS}/examples/two_counters_halts.isn` }, { label: 'two_counters_runs.isn', href: `${DEMOS}/examples/two_counters_runs.isn` }],
+    files: [{ label: 'two_counters_halts.isn', href: DEMOS }, { label: 'two_counters_runs.isn', href: DEMOS }],
     tests: ['two_counters_halting_machine', 'two_counters_machine_that_runs'],
   },
   {
     id: 'collatz',
     title: 'Collatz, from every start up to 1000',
     text: 'The Collatz stream reaches 1 from every start from 1 to 1000; the longest, from 871, takes 178 steps. Beyond 1000 the answer is reported as unproven, not as true.',
-    files: [{ label: 'collatz.isn', href: `${DEMOS}/examples/collatz.isn` }],
+    files: [{ label: 'collatz.isn', href: DEMOS }],
     tests: ['collatz_every_start_up_to_the_horizon_reaches_one'],
   },
   {
@@ -79,7 +79,7 @@ export const evidence = [
     title: 'Requirement monitors, checked against NASA FRET',
     text: 'Monitors for the 13 requirements of the finite-state-machine case study published with NASA\'s open-source FRET tool agree with the past-time formulas FRET generates for them, checked in the three ways README V.H describes. A public case study, used openly; not a partnership.',
     readme: { label: 'README V.H', anchor: 'vh-requirement-monitors' },
-    files: [{ label: 'fret_fsm.isn', href: `${DEMOS}/examples/fret_fsm.isn` }],
+    files: [{ label: 'fret_fsm.isn', href: DEMOS }],
     tests: ['fret_fsm_conditions_agree_with_fret', 'fret_fsm_timings_agree_with_fret', 'fret_fsm_monitors_agree_with_fret_on_every_short_trace'],
   },
 ];
@@ -88,7 +88,7 @@ export const evidenceBacking = { label: 'ROADMAP I.H, Harder demonstrations', an
 
 // 05. The workbench plan (absorbs the old /workbench/ page).
 export const workbench = {
-  state: 'Planned. A Flutter application for desktop and the web, over the Rust core. When its web build exists, it is planned to be published at isn-lang.org/workbench.',
+  state: 'In development. A Flutter application for desktop and the web, over the Rust core. A local web prototype exists but is not yet published; its planned home is isn-lang.org/workbench.',
   plan: [
     'A timeline of the axis: scopes as bars, gaps hatched, and a scrubber for t.',
     'An inspector: the winning line for every key, linked to its source, and the dependency tree behind it.',
@@ -97,7 +97,7 @@ export const workbench = {
     'A persistent trail of choices that can be revisited.',
   ],
   principle: 'The workbench is planned to add no meaning: everything it shows is a query over the same winners.',
-  progress: 'A first slice is committed locally and not yet merged to GitHub: the core over a C ABI and WebAssembly, a Dart package that reads off the interface thread, and scrubbing an Orbit view in Chrome. No editor, inspector or trail yet.',
+  progress: 'An unpublished local prototype reads through the core and includes a source pane, Orbit view, inspector and revisitable trail. These are incomplete and still being integrated and verified.',
   spec: [{ label: 'README XI.C, The workbench', anchor: 'xic-the-workbench', doc: 'readme' }, { label: 'README VII.F, Queries', anchor: 'viif-queries', doc: 'readme' }, { label: 'ROADMAP IV', anchor: 'iv-workbench', doc: 'roadmap' }],
 };
 
@@ -204,7 +204,7 @@ export const now = [
     status: 'ISN',
     backing: [
       { section: 'I.B', anchor: 'ib-read', tick: 'Six outcomes, as in README VII.D' },
-      { section: 'I.B', anchor: 'ib-read', tick: '`[undefinedₜ]` catches a coordinate with no value; `[⇒]` never does' },
+      { section: 'I.B', anchor: 'ib-read', tick: '`[undefinedₜ]` catches a coordinate with no value; `[⇒]` never does', note: '`[⇒]` denotes the enclosing span, not inherently infinity' },
       { section: 'I.B', anchor: 'ib-read', tick: 'A value that is only a read passes no value through; arithmetic on no value is an error naming the gap' },
     ],
   },
@@ -331,7 +331,7 @@ export const next = [
     title: 'The workbench',
     text: 'A Flutter application for desktop and the web over the Rust core. Scrub any coordinate; click a value to see the line that won it; bind free inputs; keep a trail of every choice that can be walked back. Community views from any public GitHub repository tagged visn-view, pinned by commit. Usable by touch, by keyboard alone, and with the NVDA and VoiceOver screen readers.',
     roadmap: [{ label: 'IV Workbench', anchor: 'iv-workbench' }],
-    progress: 'A first slice (the core over a C ABI and WebAssembly, a Dart package, and scrubbing an Orbit view in Chrome) is committed locally and not yet merged to GitHub.',
+    progress: 'An unpublished local prototype includes source editing, an Orbit view, inspection and a revisitable trail; integration and verification are still in progress.',
   },
   {
     id: 'lsp',
@@ -474,7 +474,7 @@ const UNRESOLVED = {
     'ISN does no I/O: running against live sensors needs a host around the reader.',
   ],
   twins: [
-    'The workbench is not built (ROADMAP IV); a first slice is committed locally and unpublished.',
+    'The workbench is incomplete and its local prototype is unpublished (ROADMAP IV).',
     'Imports pinned by commit are planned (ROADMAP I.I).',
     'ISN does no I/O: feeding a twin live data needs a host, and none exists.',
   ],
@@ -505,7 +505,7 @@ const UNRESOLVED = {
     'The same approximate readings on every platform, and pinned imports, are planned (ROADMAP I.B, I.I).',
   ],
   education: [
-    'The workbench is not built (ROADMAP IV).',
+    'The workbench is incomplete and its local prototype is unpublished (ROADMAP IV).',
     'Readability is unmeasured: the claim that placement reads faster than conditional logic has not been tested (README X).',
   ],
   assurance: [
@@ -590,7 +590,7 @@ export const support = {
   ways: [
     { title: 'Star or watch the repository', text: 'Stars and watchers are public, and show anyone reviewing the project that people follow it.', href: 'https://github.com/umayl/isn', label: 'github.com/umayl/isn' },
     { title: 'Try the reader and file issues', text: 'Install it with cargo, run the examples, and report anything that reads wrong or reads unclearly.', href: 'https://github.com/umayl/isn/issues', label: 'Open an issue' },
-    { title: 'Contribute', text: 'The roadmap lists every open task and the test that closes it.', href: 'https://github.com/umayl/isn/blob/main/ROADMAP.md', label: 'Read the roadmap' },
+    { title: 'Contribute', text: 'The roadmap lists every open task and the test that closes it.', href: ISN_REPO, label: 'Read the roadmap' },
     { title: 'Cite the work', text: 'If ISN informs your research, cite it as: Oladapo Oyelaja, ISN: Interval-Scoped Notation, github.com/umayl/isn.', href: 'https://github.com/umayl/isn', label: 'The repository' },
     { title: 'Reach out on GitHub', text: 'For grants, research collaboration or sponsorship, through the author\'s profile or an issue.', href: 'https://github.com/umayl', label: 'github.com/umayl' },
   ],
@@ -606,8 +606,8 @@ export const chapters = [
   { id: 'problem', number: '02', kicker: 'The problem', title: 'The world is hybrid. Our notations are not.', lede: 'Thermostats click, rockets stage, hearts beat, markets open. Change is smooth and sudden at once, and the tools we describe it with take one side.', render: 'problem' },
   { id: 'evidence', number: '03', kicker: 'Evidence', title: 'Hard problems, already run.', lede: 'Three demonstrations, each reproduced by named tests in the reader\'s test suite.', render: 'evidence' },
   { id: 'status', number: '04', kicker: 'Status', title: 'What is built today.', lede: 'Each row follows the roadmap, which ticks an item only when a test reproduces it.', render: 'statusTable' },
-  { id: 'workbench', number: '05', kicker: 'The workbench', title: 'Visualization, verification, interaction: one object.', lede: 'Planned, with a first slice committed. It is where ISN and VISN compose.', render: 'workbench' },
-  { id: 'tiers', number: '06', kicker: 'Now, Next, Horizon', title: 'Built, planned, imagined.', lede: 'Three tiers, drawn in the notation\'s own grammar, and nothing moves between them by wording alone.', body: ['Now is a closed scope, `[a ⇒ b]`: built, and a test reproduces it. Next has a start and no end yet, `[a ⇒]`: planned on the roadmap, not ticked. Horizon has neither, `[⇒]`: where ISN could reach, marked as aspiration.'], render: ['now', 'next'] },
+  { id: 'workbench', number: '05', kicker: 'The workbench', title: 'Visualization, verification, interaction: one object.', lede: 'In development, with an unpublished local prototype. It is where ISN and VISN compose.', render: 'workbench' },
+  { id: 'tiers', number: '06', kicker: 'Now, Next, Horizon', title: 'Built, planned, imagined.', lede: 'Three project-status categories, distinguished by what is built—not ISN time operators.', body: ['The brackets are a visual shorthand: `[a ⇒ b]` marks a closed span, `[a ⇒]` a start whose end is inherited from its parent, and `[⇒]` the whole parent span. These are schematic shapes, not complete executable ISN entries; an entry also needs `: value`. Here they label project status only: Now is built and tested, Next is planned but not ticked, and Horizon is aspirational. `[⇒]` means the enclosing span, not inherently infinity.'], render: ['now', 'next'] },
   { id: 'use-cases', number: '07', kicker: 'Use cases', title: 'Where it could reach.', lede: 'Twelve directions, all Horizon: each rests on a property ISN has or is building, and names what is unresolved.', render: ['horizon', 'scale'] },
   { id: 'limits', number: '08', kicker: 'The honest part', title: 'What stands in the way.', lede: 'From the specification\'s own list of known limitations. Ambition is easier to trust when it names its limits.', render: 'limits' },
   { id: 'principles', number: '09', kicker: 'Principles', title: 'Why this will last.', lede: 'Seven rules the project holds itself to, each visible in the specification, the code or the roadmap.', render: 'principles' },

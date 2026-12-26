@@ -68,7 +68,7 @@ ${project('workbench', 'The workbench <span class="badge">planned</span>', 'isn-
 <section class="section project" data-motion="section" aria-labelledby="site">
 <p class="kicker"><a href="${gh('isn-website')}">umayl/isn-website${ext}</a></p>
 <h2 id="site">This site</h2>
-<p>Static pages, built ahead of time. The build sends every sample to the reference reader at revision <code>${c.rev.slice(0, 7)}</code> and stops if a sample that should read fails, if one that should fail does not, if any reading on these pages differs from the reader's, or if a link into the specification names a section it does not have. The sliders show readings taken at build time; nothing on this site evaluates ISN in the browser.</p>
+<p>Static pages, built ahead of time. The build sends every sample to the reference reader at revision <code>${c.rev.slice(0, 7)}</code> and stops if a sample that should read fails, if one that should fail does not, if any reading on these pages differs from the reader's, or if a sample names a README section that does not exist. The sliders show readings taken at build time; nothing on this site evaluates ISN in the browser.</p>
 </section>
 `,
   };

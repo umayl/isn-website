@@ -6,11 +6,11 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const coarse = matchMedia('(pointer: coarse)');
 
 function valueText(f) {
-  const rows = f.rows.map((r) => `${r.k ? `${r.k} ` : ''}${r.v}${r.l ? `, ${r.l}` : ''}`).join('; ');
+  const rows = f.rows.map((r) => `${r.k ? `${r.k} ` : ''}${r.v}${r.exact !== r.v ? ` (approximately ${r.v.replace(/^≈/, '')}; exact ${r.exact})` : ''}${r.l ? `, ${r.l}` : ''}`).join('; ');
   return `t = ${f.t}: ${rows}`;
 }
 
-function readoutRow(f, r) {
+function readoutRow(f, r, fig) {
   const div = document.createElement('div');
   if (r.k) div.dataset.key = r.k;
   const dt = document.createElement('dt');
@@ -20,9 +20,36 @@ function readoutRow(f, r) {
   v.className = 'nt';
   v.dataset.motion = 'numeral';
   v.textContent = r.v;
-  const l = document.createElement('small');
-  l.textContent = r.l;
-  dd.append(v, ' ', l);
+  if (r.v.startsWith('≈')) v.setAttribute('aria-label', `approximately ${r.v.slice(1).trim()}`);
+  const sourceLine = /^line (\d+)$/.exec(r.l);
+  const l = sourceLine ? document.createElement('button') : document.createElement('small');
+  if (sourceLine) {
+    const id = `${fig.id}-line-${sourceLine[1]}`;
+    l.type = 'button';
+    l.className = 'source-ref';
+    l.textContent = r.l;
+    l.setAttribute('aria-label', `Show source line ${sourceLine[1]}${r.k ? ` for ${r.k}` : ''}`);
+    l.setAttribute('aria-controls', id);
+    l.addEventListener('click', () => {
+      const target = document.getElementById(id);
+      if (!target) return;
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' });
+      target.focus({ preventScroll: true });
+    });
+  } else {
+    l.textContent = r.l;
+  }
+  if (r.exact !== r.v) {
+    const details = document.createElement('details');
+    details.className = 'exact-value';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Exact value';
+    const exact = document.createElement('code');
+    exact.className = 'nt';
+    exact.textContent = r.exact;
+    details.append(summary, exact);
+    dd.append(v, details, ' ', l);
+  } else dd.append(v, ' ', l);
   div.append(dt, dd);
   return div;
 }
@@ -79,7 +106,12 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   const cursor = fig.querySelector('.cursor b');
   const lines = [...fig.querySelectorAll('.code .ln')];
   const scopes = [...fig.querySelectorAll('.scopes .row')];
+  const keySegments = [...fig.querySelectorAll('.keys .seg[data-entry]')];
   const play = fig.querySelector('[data-play]');
+  for (const line of lines) {
+    line.id = `${fig.id}-line-${line.dataset.line}`;
+    line.tabIndex = -1;
+  }
   // Frames that read differently from the one before: where "Next change" stops.
   const sig = data.frames.map((f) => JSON.stringify([f.rows, f.won, f.gap]));
   const changes = sig.map((s, i) => i > 0 && s !== sig[i - 1]);
@@ -94,7 +126,7 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     out.append(probe);
     let max = 0;
     for (const f of distinct) {
-      probe.replaceChildren(...f.rows.map((r) => readoutRow(f, r)));
+      probe.replaceChildren(...f.rows.map((r) => readoutRow(f, r, fig)));
       max = Math.max(max, probe.getBoundingClientRect().height);
     }
     probe.remove();
@@ -111,43 +143,90 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   // supplied. They are drawn over the layout, so they never move it.
   const svg = fig.querySelector('svg.leaders');
   const code = fig.querySelector('pre.code');
-  const lead = svg && code ? () => {
+  let lastLead = '';
+  const lead = (animate = false) => {
+    if (!svg || !code) return;
     const box = svg.getBoundingClientRect();
+    if (!box.width || !box.height) return;
     const right = code.getBoundingClientRect().right - box.left;
-    let d = '', dots = '';
+    const nodes = [];
+    const signature = [];
+    const ns = 'http://www.w3.org/2000/svg';
     [...out.querySelectorAll('dl > div')].forEach((row, i) => {
-      const badge = row.querySelector('small');
+      const badge = row.querySelector('small, .source-ref');
       const n = /line (\d+)/.exec(badge?.textContent ?? '')?.[1];
       const ln = n && lines.find((l) => l.dataset.line === n);
       if (!ln) return;
       const a = ln.getBoundingClientRect(), b = badge.getBoundingClientRect();
       const ay = Math.round(a.top + a.height / 2 - box.top) + .5, by = Math.round(b.top + b.height / 2 - box.top) + .5;
       const bx = b.right - box.left, x = Math.round(Math.max(right, bx) + 14 + 10 * i) + .5;
-      d += `M${right} ${ay}H${x}V${by}H${bx}`;
-      dots += `<circle cx="${right}" cy="${ay}" r="2.5"/>`;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', `M${right} ${ay}H${x}V${by}H${bx}`);
+      const dot = document.createElementNS(ns, 'circle');
+      dot.setAttribute('cx', String(right));
+      dot.setAttribute('cy', String(ay));
+      dot.setAttribute('r', '2.5');
+      nodes.push(path, dot);
+      signature.push(`${n}:${right}:${ay}:${x}:${by}:${bx}`);
     });
-    svg.innerHTML = `<path d="${d}"/>${dots}`;
-  } : null;
-  if (lead) {
-    document.fonts?.ready.then(lead);
-    if ('ResizeObserver' in window) new ResizeObserver(lead).observe(svg.parentElement);
+    const next = signature.join('|');
+    if (next === lastLead) return;
+    lastLead = next;
+    svg.replaceChildren(...nodes);
+    if (animate !== true) return;
+    const style = getComputedStyle(document.documentElement);
+    const duration = parseFloat(style.getPropertyValue(reduced.matches ? '--motion-reduced' : '--motion-fade')) || (reduced.matches ? 160 : 180);
+    for (const el of nodes) {
+      if (reduced.matches || el.localName === 'circle') {
+        el.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration, easing: 'linear' });
+      } else {
+        const length = el.getTotalLength();
+        el.style.strokeDasharray = String(length);
+        el.style.strokeDashoffset = String(length);
+        const animation = el.animate(
+          [{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
+          { duration, easing: style.getPropertyValue('--motion-ease-draw').trim() || 'ease-out' },
+        );
+        animation.onfinish = () => {
+          el.style.removeProperty('stroke-dasharray');
+          el.style.removeProperty('stroke-dashoffset');
+        };
+      }
+    }
+  };
+  if (svg && code) {
+    document.fonts?.ready.then(() => lead());
+    if ('ResizeObserver' in window) new ResizeObserver(() => lead()).observe(svg.parentElement);
   }
 
   let at = -1;
+  let previousWinners = '';
   const show = (i, { user = false } = {}) => {
     i = Math.max(0, Math.min(n - 1, i));
     const moved = i !== at;
     at = i;
     const f = data.frames[i];
+    const winners = JSON.stringify(f.won);
+    const sourceChanged = previousWinners !== winners;
     if (String(i) !== input.value) input.value = String(i);
     fig.style.setProperty('--x', String(f.x));
     cursor.textContent = `${f.t}ₜ`;
     for (const el of fig.querySelectorAll('[data-t]')) el.textContent = f.t;
-    out.querySelector('dl').replaceChildren(...f.rows.map((r) => readoutRow(f, r)));
+    out.querySelector('dl').replaceChildren(...f.rows.map((r) => readoutRow(f, r, fig)));
     for (const l of lines) l.classList.toggle('is-won', f.won.includes(Number(l.dataset.line)));
     for (const r of scopes) r.classList.toggle('is-active', f.e.includes(Number(r.dataset.entry)));
+    for (const seg of keySegments) {
+      const left = parseFloat(seg.style.left) / 100;
+      const point = seg.classList.contains('point');
+      const width = parseFloat(seg.style.width) / 100;
+      const atSegment = point
+        ? Math.abs(f.x - left) <= 0.001
+        : f.x >= left - 0.001 && f.x <= left + width + 0.001;
+      seg.classList.toggle('is-active', f.e.includes(Number(seg.dataset.entry)) && atSegment);
+    }
     fig.toggleAttribute('data-gap', f.gap);
-    lead?.();
+    lead(moved && sourceChanged && user !== 'init' && !fig.hasAttribute('data-dragging') && !input.matches(':active'));
+    previousWinners = winners;
     input.setAttribute('aria-valuetext', valueText(f));
     if ((user === true || user === 'input') && moved) remember(fig.id, i);
     // Tells listeners (motion.js) that the reading changed, as a slider would.
@@ -155,16 +234,22 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   };
 
   input.addEventListener('input', () => { stop(); show(Number(input.value), { user: 'input' }); });
+  input.addEventListener('pointerdown', () => fig.setAttribute('data-dragging', ''));
+  for (const type of ['pointerup', 'pointercancel', 'blur']) input.addEventListener(type, () => fig.removeAttribute('data-dragging'));
 
   // The chart is the control too, on the same mapping as the slider: a press
   // with a mouse or pen sets t at once; a finger sets it with a tap or a
   // sideways drag, so a vertical swipe still scrolls the page. Near an
   // instant, t snaps to it: an instant is too narrow to hit by hand.
   const indexAt = (clientX) => {
-    const r = overlay.getBoundingClientRect();
-    const px = Math.max(0, Math.min(r.width, clientX - r.left));
-    for (const m of data.instants) if (Math.abs(m.x * r.width - px) <= (coarse.matches ? 14 : 8)) return m.i;
-    return Math.round((px / r.width) * (n - 1));
+    const chartLeft = chart.getBoundingClientRect().left;
+    const style = getComputedStyle(overlay);
+    const left = chartLeft + parseFloat(style.left);
+    const width = parseFloat(style.width);
+    if (!(width > 0)) return Math.max(0, at);
+    const px = Math.max(0, Math.min(width, clientX - left));
+    for (const m of data.instants) if (Math.abs(m.x * width - px) <= (coarse.matches ? 14 : 8)) return m.i;
+    return Math.round((px / width) * (n - 1));
   };
   let drag = null;
   chart.addEventListener('pointerdown', (e) => {
@@ -209,12 +294,11 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     } else if (b.dataset.jump) show(Number(b.dataset.jump), { user: true });
   });
 
-  // The hero plays its stream: t advances at a steady 0.9 per second and
-  // holds briefly on each instant, so the impact can be read. It stops for
-  // good when anyone takes hold of t, and never starts under reduced motion.
+  // The hero advances at a steady cadence; each displayed reading remains a
+  // precomputed reader sample. It stops when anyone takes hold of t and never
+  // starts under reduced motion.
   let timer = 0, held = false, playing = false;
   const perStep = data.frames.length > 1 ? 1000 / (0.9 / Math.abs(Number(data.frames[1].t.replace('−', '-')) - Number(data.frames[0].t.replace('−', '-')))) : 1000;
-  const isInstant = (i) => data.instants.some((m) => m.i === i);
   const label = () => {
     if (!play) return;
     play.setAttribute('aria-pressed', String(playing));
@@ -226,7 +310,7 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     if (!playing) return;
     if (held) { timer = setTimeout(tick, perStep); return; }
     show(at >= n - 1 ? 0 : at + 1);
-    timer = setTimeout(tick, isInstant(at) ? 600 + perStep : perStep);
+    timer = setTimeout(tick, perStep);
   };
   function start() {
     if (!play || playing) return;

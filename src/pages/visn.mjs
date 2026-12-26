@@ -77,8 +77,8 @@ ${code(hl, s.source, { label: 'The program and its view', file: 'ball_view.isn' 
 <section class="section" data-motion="section" aria-labelledby="keys">
 <p class="kicker">The vocabulary</p>
 <h2 id="keys">Ten keys, three marks</h2>
-<p>The keys are ${nt('mark')} (${nt('dot')}, ${nt('line')} or ${nt('text')}), ${nt('x')}, ${nt('y')}, ${nt('z')}, ${nt('x2')}, ${nt('y2')}, ${nt('z2')}, ${nt('size')}, ${nt('fill')} and ${nt('text')}. ${nt('visn scene')} reads a view at a coordinate and writes a scene: the marks, each key’s number, colour or text, and the line that won it. A renderer draws the scene without knowing ISN. <a href="https://github.com/umayl/visn/blob/main/docs/scene.md">The scene format${ext}</a> is specified in umayl/visn.</p>
-<p>A view is read by the same rules as any stream. Once the checker reports declarations that never win, a mark that never appears will be one of them. Specification: <a href="${c.readme('xib-visn')}">XI.B, VISN${ext}</a>; plan: <a href="${c.roadmap}#iii-visn">the roadmap, III: VISN${ext}</a>.</p>
+<p>The keys are ${nt('mark')} (${nt('dot')}, ${nt('line')} or ${nt('text')}), ${nt('x')}, ${nt('y')}, ${nt('z')}, ${nt('x2')}, ${nt('y2')}, ${nt('z2')}, ${nt('size')}, ${nt('fill')} and ${nt('text')}. ${nt('visn scene')} reads a view at a coordinate and writes a scene: the marks, each key’s number, colour or text, and the line that won it. A renderer draws the scene without knowing ISN. <a href="https://github.com/umayl/visn">The scene format${ext}</a> is specified in umayl/visn.</p>
+<p>A view is read by the same rules as any stream. Once the checker reports declarations that never win, a mark that never appears will be one of them. Specification: <a href="${c.readme('xib-visn')}">XI.B, VISN${ext}</a>; plan: <a href="${c.roadmap}">the roadmap, III: VISN${ext}</a>.</p>
 <h3 id="install-visn">Install</h3>
 <p>Like the reader, ${nt('visn')} builds from source with Cargo:</p>
 ${terminal(['cargo install --locked --git https://github.com/umayl/visn visn'], null, { label: 'VISN install command' })}
