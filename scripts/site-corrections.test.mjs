@@ -206,6 +206,19 @@ test('roadmap groups status without repeated item labels and keeps evidence acce
   assert.equal((body.match(/href="mailto:oladapo\.oye@proton\.me"/g) ?? []).length, 1);
 });
 
+test('workbench studies are labeled as older mockups and use the site base', () => {
+  const { body } = roadmapPage({
+    base: '/preview/',
+    statusTable: () => '',
+    hl: { lines: (text) => [[{ text, role: null }]] },
+  });
+  assert.match(body, /Design study, not a released application/);
+  assert.match(body, /before later ISN and VISN changes/);
+  assert.match(body, /\/preview\/media\/workbench-b-dark\.mp4/);
+  assert.match(body, /\/preview\/media\/workbench-b-light\.mp4/);
+  assert.doesNotMatch(body, /<video[^>]*autoplay/);
+});
+
 test('public status reflects the tested demonstrations and their limits', () => {
   assert.deepEqual(evidence.map((item) => item.id), ['two-counters']);
   const demo = evidence[0];

@@ -620,6 +620,11 @@ main .chapter-nav li { margin: 0; min-width: 0; border-top: 1px solid var(--ink-
 .roadmap .chapter > .kicker { margin-top: 0; }
 .roadmap .chapter > h2 { font-size: clamp(2.125rem, 3.9vw, 3.5rem); line-height: 1; }
 .roadmap .chapter-note, .roadmap .tier-definitions { max-width: 46em; }
+.roadmap .workbench-study { margin: 2rem 0 1rem; }
+.roadmap :is(.workbench-study, .workbench-study-light) video { display: block; width: 100%; height: auto; background: #0c0c0b; }
+.roadmap .workbench-study figcaption, .roadmap .workbench-study-light p { max-width: 60em; margin-top: .75rem; color: var(--ink-2); }
+.roadmap .workbench-study-light { margin-bottom: 1.5rem; }
+.roadmap .workbench-study-light video { margin-top: .75rem; }
 .roadmap .chapter-note p { margin-top: .75rem; }
 .roadmap :is(.questions, .evidence, .items, .principles) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(1.5rem, 4vw, 3rem); list-style: none; padding: 0; margin: 1.5rem 0; }
 .roadmap :is(.questions, .evidence, .items, .principles) > li { min-width: 0; max-width: none; margin: 0; padding: 1.25rem 0; border-top: 1px solid var(--ink-5); }

@@ -158,6 +158,21 @@ ${workbench.plan.map((p) => `<li>${rich(p)}</li>`).join('\n')}
 </ul>
 <p>${rich(workbench.principle)}</p>
 <p class="progress"><strong>Under way:</strong> ${rich(workbench.progress)}</p>
+<figure class="workbench-study">
+<video controls playsinline preload="metadata" aria-label="Dark workbench design study">
+<source src="${esc(c.base)}media/workbench-b-dark.mp4" type="video/mp4">
+<a href="${esc(c.base)}media/workbench-b-dark.mp4">Download the dark design study</a>.
+</video>
+<figcaption><strong>Design study, not a released application.</strong> This silent mockup shows a proposed Orbit view and trail. It was made before later ISN and VISN changes; the notation and behavior shown may be outdated.</figcaption>
+</figure>
+<details class="workbench-study-light">
+<summary>Watch the light design study</summary>
+<video controls playsinline preload="none" aria-label="Light workbench design study">
+<source src="${esc(c.base)}media/workbench-b-light.mp4" type="video/mp4">
+<a href="${esc(c.base)}media/workbench-b-light.mp4">Download the light design study</a>.
+</video>
+<p>Silent design mockup; not a demonstration of the current implementation.</p>
+</details>
 <p class="source">Specification and plan: ${workbench.spec.map(ref).join(', ')}.</p>`;
 };
 
