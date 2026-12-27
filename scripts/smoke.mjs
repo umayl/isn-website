@@ -207,7 +207,12 @@ try {
     const errors = [];
     page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push(e.message));
-    page.on('requestfailed', (r) => errors.push(`${r.url()} failed: ${r.failure()?.errorText}`));
+    page.on('requestfailed', (r) => {
+      const error = r.failure()?.errorText;
+      // Browsers may stop fetching media after reading its metadata; HTTP availability is checked above.
+      if (r.resourceType() === 'media' && error === 'net::ERR_ABORTED') return;
+      errors.push(`${r.url()} failed: ${error}`);
+    });
     page.on('response', (r) => { if (r.status() >= 400 && r.request().resourceType() !== 'document') errors.push(`${r.url()} answered ${r.status()}`); });
     const res = await page.goto(origin + path, { waitUntil: 'networkidle' });
     const want = MISSING.includes(path) ? 404 : 200;
