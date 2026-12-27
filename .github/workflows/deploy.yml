@@ -45,6 +45,14 @@ jobs:
           test "$(printf '%s\n' "$rev" | wc -l)" -eq 1 -a -n "$rev"
           echo "rev=$rev" >> "$GITHUB_OUTPUT"
 
+      - name: Check out the pinned ISN specification
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: umayl/isn
+          ref: ${{ steps.isn.outputs.rev }}
+          path: .cache/isn-source
+          persist-credentials: false
+
       - name: Restore the reader
         id: reader
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -93,6 +101,7 @@ jobs:
       - name: Build, check and smoke-test
         env:
           BROWSER: chrome
+          ISN_REPO: ${{ github.workspace }}/.cache/isn-source
         run: ISN_BIN="$HOME/.cargo/bin/isn" npm test
 
       - name: Check for Cloudflare credentials
