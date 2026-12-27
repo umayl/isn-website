@@ -174,6 +174,7 @@ ${workbench.plan.map((p) => `<li>${rich(p)}</li>`).join('\n')}
 <p class="progress"><strong>Under way:</strong> ${rich(workbench.progress)}</p>
 <p><strong>Design studies, not a released application.</strong> These silent mockups explore three ways to see and interact with a study. They were made before later ISN and VISN changes, so their notation and behavior may be outdated. The current workbench is an early, incomplete prototype and is not publicly deployed.</p>
 <p>The workbench is intended to bring elements from all three studies together through different views of the same study. That integration is not yet complete.</p>
+<p>ISN describes the system; VISN describes how to draw it. The planned view system would let a person switch between presentations without changing the underlying study, inspect the readings behind a drawing, and make visual edits that are reflected in the notation. A trail would keep those choices revisitable.</p>
 ${study('a', 'A · Instrument')}
 ${study('b', 'B · Orbit')}
 ${study('c', 'C · Notation')}
