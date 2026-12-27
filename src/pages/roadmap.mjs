@@ -154,7 +154,7 @@ const workbenchPlan = (c) => {
   const ref = (s) => link(s.doc === 'readme' ? readmeAt(s.anchor) : roadmapAt(s.anchor), s.label);
   const study = (id, name) => `<figure class="workbench-study">
 <figcaption><strong>${esc(name)}</strong></figcaption>
-<video controls playsinline preload="none" aria-label="${esc(name)}: dark design study">
+<video controls playsinline preload="metadata" aria-label="${esc(name)}: dark design study">
 <source src="${esc(c.base)}media/workbench-${id}-dark.mp4" type="video/mp4">
 <a href="${esc(c.base)}media/workbench-${id}-dark.mp4">Download the dark design study</a>.
 </video>
@@ -173,7 +173,7 @@ ${workbench.plan.map((p) => `<li>${rich(p)}</li>`).join('\n')}
 <p>${rich(workbench.principle)}</p>
 <p class="progress"><strong>Under way:</strong> ${rich(workbench.progress)}</p>
 <p><strong>Design studies, not a released application.</strong> These silent mockups explore three ways to see and interact with a study. They were made before later ISN and VISN changes, so their notation and behavior may be outdated. The current workbench is an early, incomplete prototype and is not publicly deployed.</p>
-<p>The intended workbench would allow different views of the same study. These studies show directions for that work, not finished or integrated views.</p>
+<p>The workbench is intended to bring elements from all three studies together through different views of the same study. That integration is not yet complete.</p>
 ${study('a', 'A · Instrument')}
 ${study('b', 'B · Orbit')}
 ${study('c', 'C · Notation')}

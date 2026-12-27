@@ -214,7 +214,8 @@ test('workbench studies are labeled as older mockups and use the site base', () 
   });
   assert.match(body, /Design studies, not a released application/);
   assert.match(body, /before later ISN and VISN changes/);
-  assert.match(body, /not finished or integrated views/);
+  assert.match(body, /elements from all three studies together through different views/);
+  assert.match(body, /integration is not yet complete/);
   for (const direction of ['a', 'b', 'c']) {
     for (const theme of ['dark', 'light']) {
       assert.ok(body.includes(`/preview/media/workbench-${direction}-${theme}.mp4`));
