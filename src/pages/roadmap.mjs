@@ -152,27 +152,31 @@ ${evidence.map((e) => `<li id="evidence-${e.id}" data-motion="section">
 
 const workbenchPlan = (c) => {
   const ref = (s) => link(s.doc === 'readme' ? readmeAt(s.anchor) : roadmapAt(s.anchor), s.label);
+  const study = (id, name) => `<figure class="workbench-study">
+<figcaption><strong>${esc(name)}</strong></figcaption>
+<video controls playsinline preload="none" aria-label="${esc(name)}: dark design study">
+<source src="${esc(c.base)}media/workbench-${id}-dark.mp4" type="video/mp4">
+<a href="${esc(c.base)}media/workbench-${id}-dark.mp4">Download the dark design study</a>.
+</video>
+<details class="workbench-study-light">
+<summary>Watch the light version</summary>
+<video controls playsinline preload="none" aria-label="${esc(name)}: light design study">
+<source src="${esc(c.base)}media/workbench-${id}-light.mp4" type="video/mp4">
+<a href="${esc(c.base)}media/workbench-${id}-light.mp4">Download the light design study</a>.
+</video>
+</details>
+</figure>`;
   return `<p>${tier('next')} ${rich(workbench.state)}</p>
 <ul class="plan">
 ${workbench.plan.map((p) => `<li>${rich(p)}</li>`).join('\n')}
 </ul>
 <p>${rich(workbench.principle)}</p>
 <p class="progress"><strong>Under way:</strong> ${rich(workbench.progress)}</p>
-<figure class="workbench-study">
-<video controls playsinline preload="metadata" aria-label="Dark workbench design study">
-<source src="${esc(c.base)}media/workbench-b-dark.mp4" type="video/mp4">
-<a href="${esc(c.base)}media/workbench-b-dark.mp4">Download the dark design study</a>.
-</video>
-<figcaption><strong>Design study, not a released application.</strong> This silent mockup shows a proposed Orbit view and trail. It was made before later ISN and VISN changes; the notation and behavior shown may be outdated.</figcaption>
-</figure>
-<details class="workbench-study-light">
-<summary>Watch the light design study</summary>
-<video controls playsinline preload="none" aria-label="Light workbench design study">
-<source src="${esc(c.base)}media/workbench-b-light.mp4" type="video/mp4">
-<a href="${esc(c.base)}media/workbench-b-light.mp4">Download the light design study</a>.
-</video>
-<p>Silent design mockup; not a demonstration of the current implementation.</p>
-</details>
+<p><strong>Design studies, not a released application.</strong> These silent mockups explore three ways to see and interact with a study. They were made before later ISN and VISN changes, so their notation and behavior may be outdated. The current workbench is an early, incomplete prototype and is not publicly deployed.</p>
+<p>The intended workbench would allow different views of the same study. These studies show directions for that work, not finished or integrated views.</p>
+${study('a', 'A · Instrument')}
+${study('b', 'B · Orbit')}
+${study('c', 'C · Notation')}
 <p class="source">Specification and plan: ${workbench.spec.map(ref).join(', ')}.</p>`;
 };
 

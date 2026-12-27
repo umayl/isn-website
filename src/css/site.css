@@ -622,7 +622,7 @@ main .chapter-nav li { margin: 0; min-width: 0; border-top: 1px solid var(--ink-
 .roadmap .chapter-note, .roadmap .tier-definitions { max-width: 46em; }
 .roadmap .workbench-study { margin: 2rem 0 1rem; }
 .roadmap :is(.workbench-study, .workbench-study-light) video { display: block; width: 100%; height: auto; background: #0c0c0b; }
-.roadmap .workbench-study figcaption, .roadmap .workbench-study-light p { max-width: 60em; margin-top: .75rem; color: var(--ink-2); }
+.roadmap .workbench-study figcaption { margin-bottom: .75rem; }
 .roadmap .workbench-study-light { margin-bottom: 1.5rem; }
 .roadmap .workbench-study-light video { margin-top: .75rem; }
 .roadmap .chapter-note p { margin-top: .75rem; }

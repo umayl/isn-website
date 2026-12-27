@@ -212,10 +212,14 @@ test('workbench studies are labeled as older mockups and use the site base', () 
     statusTable: () => '',
     hl: { lines: (text) => [[{ text, role: null }]] },
   });
-  assert.match(body, /Design study, not a released application/);
+  assert.match(body, /Design studies, not a released application/);
   assert.match(body, /before later ISN and VISN changes/);
-  assert.match(body, /\/preview\/media\/workbench-b-dark\.mp4/);
-  assert.match(body, /\/preview\/media\/workbench-b-light\.mp4/);
+  assert.match(body, /not finished or integrated views/);
+  for (const direction of ['a', 'b', 'c']) {
+    for (const theme of ['dark', 'light']) {
+      assert.ok(body.includes(`/preview/media/workbench-${direction}-${theme}.mp4`));
+    }
+  }
   assert.doesNotMatch(body, /<video[^>]*autoplay/);
 });
 
