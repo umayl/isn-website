@@ -178,6 +178,10 @@ ${workbench.plan.map((p) => `<li>${rich(p)}</li>`).join('\n')}
 ${study('a', 'A · Instrument')}
 ${study('b', 'B · Orbit')}
 ${study('c', 'C · Notation')}
+<figure class="workbench-study">
+<figcaption><strong>D · Interactive v2 Concept Study</strong></figcaption>
+<p>A barebones, self-contained interactive study exploring the unified <code>.isn</code>/<code>.visn</code> sheet, view dropdown and catalog, hooked 3D domain previews, and the full architecture thesis. <a href="${esc(c.base)}study/">Open the interactive study &rarr;</a></p>
+</figure>
 <p class="source">Specification and plan: ${workbench.spec.map(ref).join(', ')}.</p>`;
 };
 
