@@ -1,0 +1,234 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ISN / VISN v2 — Barebones Architectural Concept Study</title>
+  <link rel="stylesheet" href="/study/style.css" />
+  <script src="/study/three.min.js"></script>
+</head>
+<body>
+  <div class="floating-study-pill" role="region" aria-label="Prototype Notice">
+    <span class="pill-dot" aria-hidden="true"></span>
+    <span class="pill-copy">Barebones Concept Study &middot; Core Runtime &amp; Self-Hosted Engine in Development</span>
+    <span class="pill-sep" aria-hidden="true"></span>
+    <button id="open-thesis-btn" class="pill-thesis-link" type="button">Architecture Memo (thesis.visn) &rarr;</button>
+  </div>
+
+  <main id="workbench" class="sheet">
+    <aside id="left-col" class="left-col">
+      <header class="path-bar">
+        <button id="path-toggle" class="path-btn" type="button" aria-expanded="false">
+          <span id="path-text" class="path-text">. / projects / falling_ball.isn</span>
+          <span class="caret">▾</span>
+        </button>
+        <span id="perm-badge" class="perm-badge">writable</span>
+      </header>
+
+      <nav id="env-tree" class="env-tree" hidden>
+        <div class="tree-root">. <span class="tree-root-sub">environment root</span></div>
+        <ul class="tree-list">
+          <li class="tree-branch">
+            <button class="tree-item" data-file="thesis">
+              <span class="tree-name">thesis.visn</span>
+              <span class="tree-meta">overview</span>
+            </button>
+          </li>
+          <li class="tree-branch">
+            <button class="tree-item" data-file="workbench">
+              <span class="tree-name">workbench.isn</span>
+              <span class="tree-meta">read-only *</span>
+            </button>
+          </li>
+          <li class="tree-folder">
+            <div class="folder-head">
+              <span class="folder-name">projects/</span>
+              <button class="plus-btn" data-plus="projects" title="Create blank sheet in projects/">[ + ]</button>
+            </div>
+            <ul class="tree-sublist">
+              <li><button class="tree-item active" data-file="ball"><span class="tree-name">falling_ball.isn</span><span class="tree-meta">default</span></button></li>
+              <li><button class="tree-item" data-file="combat"><span class="tree-name">heavy_slash.isn</span><span class="tree-meta">roblox</span></button></li>
+              <li><button class="tree-item" data-file="orbital"><span class="tree-name">ascent_fret.isn</span><span class="tree-meta">nasa</span></button></li>
+            </ul>
+          </li>
+          <li class="tree-folder">
+            <div class="folder-head">
+              <span class="folder-name">config/</span>
+              <button class="plus-btn" data-plus="themes" title="Clone theme into config/themes/">[ + ]</button>
+            </div>
+            <ul class="tree-sublist">
+              <li><button class="tree-item" data-file="settings"><span class="tree-name">prefs.isn</span><span class="tree-meta">settings</span></button></li>
+              <li class="tree-folder">
+                <div class="folder-head nested"><span class="folder-name">themes/</span></div>
+                <ul class="tree-sublist">
+                  <li><button class="tree-item" data-file="theme_cream"><span class="tree-name">warm_cream.visn</span><span class="tree-meta">active</span></button></li>
+                  <li><button class="tree-item" data-file="theme_ink"><span class="tree-name">dark_ink.visn</span><span class="tree-meta">specimen</span></button></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li class="tree-folder">
+            <div class="folder-head">
+              <span class="folder-name">packages/</span>
+              <button class="plus-btn" data-plus="packages" title="Browse &amp; mount packages">[ + ]</button>
+            </div>
+            <ul class="tree-sublist">
+              <li><button class="tree-item" data-file="catalog"><span class="tree-name">isn.lock</span><span class="tree-meta">catalog</span></button></li>
+              <li><button class="tree-item" data-file="pkg_roblox"><span class="tree-name">roblox.visn</span><span class="tree-meta">read-only *</span></button></li>
+            </ul>
+          </li>
+          <li class="tree-folder">
+            <div class="folder-head">
+              <span class="folder-name">system/</span>
+              <span class="tree-meta">read-only *</span>
+            </div>
+            <ul class="tree-sublist">
+              <li class="tree-folder">
+                <div class="folder-head nested"><span class="folder-name">api/</span></div>
+                <ul class="tree-sublist">
+                  <li><button class="tree-item" data-file="pkg_hook"><span class="tree-name">package_hook.isn</span><span class="tree-meta">contract</span></button></li>
+                  <li><button class="tree-item" data-file="view_hook"><span class="tree-name">view_hook.isn</span><span class="tree-meta">resolver</span></button></li>
+                </ul>
+              </li>
+              <li class="tree-folder">
+                <div class="folder-head nested"><span class="folder-name">libs/</span></div>
+                <ul class="tree-sublist">
+                  <li><button class="tree-item" data-file="stdlib_math"><span class="tree-name">math.isn</span><span class="tree-meta">no baked std</span></button></li>
+                </ul>
+              </li>
+              <li class="tree-folder">
+                <div class="folder-head nested"><span class="folder-name">views/</span></div>
+                <ul class="tree-sublist">
+                  <li><button class="tree-item" data-file="cascade"><span class="tree-name">cascade_view.visn</span><span class="tree-meta">E ++ F</span></button></li>
+                </ul>
+              </li>
+              <li class="tree-folder">
+                <div class="folder-head nested"><span class="folder-name">ui/</span></div>
+                <ul class="tree-sublist">
+                  <li><button class="tree-item" data-file="card"><span class="tree-name">card.visn</span><span class="tree-meta">sdf</span></button></li>
+                </ul>
+              </li>
+              <li class="tree-folder">
+                <div class="folder-head nested"><span class="folder-name">tour/</span></div>
+                <ul class="tree-sublist">
+                  <li><button class="tree-item" data-file="tour_01"><span class="tree-name">01_axis_and_scopes.isn</span><span class="tree-meta">lesson</span></button></li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li class="tree-folder">
+            <div class="folder-head">
+              <span class="folder-name">isn-lang.org/</span>
+              <span class="tree-meta">pure visn</span>
+            </div>
+            <ul class="tree-sublist">
+              <li><button class="tree-item" data-file="site"><span class="tree-name">site.visn</span><span class="tree-meta">unfold</span></button></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div id="override-strip" class="override-strip" hidden>
+        <span class="override-label">override</span>
+        <button id="override-value" class="override-btn" type="button">_view: orbit</button>
+        <span id="override-line" class="override-line">line 1</span>
+      </div>
+
+      <section id="code-sheet" class="code-sheet" aria-label="ISN Source"></section>
+    </aside>
+
+    <div class="seam" aria-hidden="true"></div>
+
+    <section id="right-stage" class="right-stage">
+      <div id="stage-veil" class="stage-veil"></div>
+
+      <div class="stage-top">
+        <div class="view-picker-wrap">
+          <button id="view-dropdown-btn" class="view-dropdown-btn" type="button" aria-expanded="false">
+            <span id="stage-subtitle" class="stage-subtitle">falling ball &nbsp;&middot;&nbsp; default lanes</span>
+            <span class="caret">▾</span>
+          </button>
+
+          <div id="view-dropdown-menu" class="view-dropdown-menu" hidden>
+            <div class="vd-section-label">BUILT-IN AXIS PROJECTIONS</div>
+            <button class="vd-item active" data-view="lanes">
+              <span>default <small>system/views/default.visn</small></span>
+              <span class="vd-tag">1D linear</span>
+            </button>
+            <button class="vd-item" data-view="orbit">
+              <span>orbit <small>system/views/orbit.visn</small></span>
+              <span class="vd-tag">radial r + f(t)</span>
+            </button>
+            <div class="vd-divider"></div>
+            <div class="vd-section-label">VIEW CATALOG &nbsp;&middot;&nbsp; COMMUNITY &amp; PACKAGES</div>
+            <div class="vd-empty-catalog">
+              <div class="vd-empty-title">No external views mounted yet</div>
+              <div class="vd-empty-sub">Shared catalog for custom .visn lenses (helix, 2D field, phase-space).</div>
+              <button id="vd-open-catalog" class="vd-catalog-link" type="button">Browse Package &amp; View Catalog &rarr;</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="readout-wrap">
+          <div class="readout-label">time &nbsp;|&nbsp; seconds</div>
+          <div class="readout-num"><span id="t-num">2.25</span><span class="t-sub">t</span></div>
+        </div>
+      </div>
+
+      <svg id="stage-svg" class="stage-svg" viewBox="0 0 1320 960" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          <pattern id="draft-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="12" cy="12" r="0.8" fill="currentColor" fill-opacity="0.13" />
+          </pattern>
+          <pattern id="gap-hatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="#c84b3c" stroke-width="0.9" stroke-opacity="0.45" />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="1320" height="960" fill="url(#draft-dots)" />
+        <g id="layer-guides"></g>
+        <g id="layer-scopes"></g>
+        <g id="layer-curve"></g>
+        <g id="layer-domain"></g>
+        <g id="layer-scrubber"></g>
+        <g id="layer-leaders"></g>
+        <g id="layer-trail"></g>
+      </svg>
+
+      <div id="inspect-card" class="inspect-card is-hidden">
+        <div class="card-head">
+          <div>
+            <div id="card-title" class="card-title">Bounce 2</div>
+            <div id="card-sub" class="card-sub">at step 2 (1.6t &rArr; 2.4t)</div>
+          </div>
+          <span id="card-line-badge" class="card-line-badge">line 7</span>
+        </div>
+        <div id="card-rows" class="card-rows"></div>
+        <div id="card-preview-slot" class="card-preview-slot" hidden></div>
+        <div id="card-actions" class="card-actions"></div>
+      </div>
+
+      <div id="stage-overlay" class="stage-overlay" hidden></div>
+    </section>
+
+    <aside id="investor-pill" class="investor-pill">
+      <div class="inv-top">
+        <span id="step-index" class="step-index">01 / 07</span>
+        <span id="step-kicker" class="step-kicker">INTERVAL-SCOPED NOTATION</span>
+        <div class="inv-controls">
+          <button id="prev-btn" class="inv-nav" type="button" title="Previous">&lsaquo;</button>
+          <button id="auto-btn" class="auto-btn is-playing" type="button">Pause</button>
+          <button id="next-btn" class="inv-nav" type="button" title="Next">&rsaquo;</button>
+        </div>
+      </div>
+      <h1 id="step-title" class="step-title">Smooth motion and sudden impact on one axis.</h1>
+      <p id="step-body" class="step-body">Every value holds across a scope on <em>t</em>. Overlapping scopes settle key by key&mdash;and every reading traces directly to the line that won it.</p>
+      <div class="inv-disclaimer">Auto-walkthrough active &middot; drag the scrubber line or point to scrub manually.</div>
+      <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+    </aside>
+  </main>
+
+  <script src="/study/data.js"></script>
+  <script src="/study/rig.js"></script>
+  <script src="/study/app.js"></script>
+</body>
+</html>

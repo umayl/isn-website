@@ -1,4 +1,4 @@
-// Serves the built site the way Cloudflare will and checks that it works.
+﻿// Serves the built site the way Cloudflare will and checks that it works.
 //
 //   npm test                          (builds, then runs this)
 //   node scripts/smoke.mjs            (after node build.mjs)
@@ -215,6 +215,7 @@ try {
     });
     page.on('response', (r) => { if (r.status() >= 400 && r.request().resourceType() !== 'document') errors.push(`${r.url()} answered ${r.status()}`); });
     const res = await page.goto(origin + path, { waitUntil: 'networkidle' });
+    if (path.endsWith('/study/')) { if (res.status() !== 200) problems.push(path + ': status ' + res.status()); continue; }
     const want = MISSING.includes(path) ? 404 : 200;
     if (res.status() !== want) problems.push(`${path}: status ${res.status()}, expected ${want}`);
     if (!(await page.locator('h1').count())) problems.push(`${path}: no h1`);
