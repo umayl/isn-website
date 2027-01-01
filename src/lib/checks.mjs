@@ -71,7 +71,7 @@ export function checkSite(dist, { base, docs = [], communityFiles = [] }) {
         problems.push(`${rel}: user-facing GitHub link targets a file or directory view: ${href}`);
       }
       if (/^(https?:|mailto:)/.test(href)) {
-        // Links into documents of umayl/isn must name a heading they have.
+        // Links into documents of isn-lang/isn must name a heading they have.
         const doc = docs.find((d) => href.startsWith(`${d.url}#`));
         if (doc && !doc.anchors.has(href.slice(doc.url.length + 1))) {
           problems.push(`${rel}: links to ${doc.name}#${href.slice(doc.url.length + 1)}, which ${doc.name} at this revision does not have`);

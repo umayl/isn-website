@@ -1,4 +1,4 @@
-﻿// Serves the built site the way Cloudflare will and checks that it works.
+// Serves the built site the way Cloudflare will and checks that it works.
 //
 //   npm test                          (builds, then runs this)
 //   node scripts/smoke.mjs            (after node build.mjs)
@@ -38,14 +38,30 @@ function rules() {
   for (const line of readFileSync(join(DIST, '_headers'), 'utf8').split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue;
     if (/^\s/.test(line)) {
+      if (line.trim().startsWith('! ')) { rule.detach.push(line.trim().slice(2).trim()); continue; }
       const at = line.indexOf(':');
       rule.headers.push([line.slice(0, at).trim(), line.slice(at + 1).trim()]);
     } else {
-      rule = { re: new RegExp(`^${line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), headers: [] };
+      rule = { pattern: line.trim(), re: new RegExp(`^${line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`), headers: [], detach: [] };
       out.push(rule);
     }
   }
-  return out;
+  // As Cloudflare does: rules run in byte order of their pattern, detaching
+  // before assigning, and a header set twice is joined with a comma.
+  return out.sort((a, b) => Buffer.compare(Buffer.from(a.pattern), Buffer.from(b.pattern)));
+}
+
+function headersFor(headerRules, path) {
+  const h = new Map();
+  for (const r of headerRules) {
+    if (!r.re.test(path)) continue;
+    for (const k of r.detach) h.delete(k.toLowerCase());
+    for (const [k, v] of r.headers) {
+      const key = k.toLowerCase();
+      h.set(key, h.has(key) ? `${h.get(key)}, ${v}` : v);
+    }
+  }
+  return h;
 }
 
 function serve() {
@@ -60,7 +76,7 @@ function serve() {
       file = join(file, 'index.html');
     }
     if (!file || !existsSync(file)) { file = join(DIST, '404.html'); status = 404; }
-    for (const r of headerRules) if (r.re.test(path)) for (const [k, v] of r.headers) res.setHeader(k, v);
+    for (const [k, v] of headersFor(headerRules, path)) res.setHeader(k, v);
     // Cloudflare compresses text on the way out; so does this.
     const type = TYPES[extname(file)] ?? 'application/octet-stream';
     let body = readFileSync(file);
@@ -104,6 +120,9 @@ for (const path of pages) {
   const html = await res.text();
   if (res.status !== 200) problems.push(`${path}: status ${res.status}, expected 200`);
   if (!res.headers.get('content-security-policy')) problems.push(`${path}: no Content-Security-Policy header`);
+  // Without no-transform, Cloudflare injects its analytics beacon, which the CSP blocks.
+  const cache = res.headers.get('cache-control') ?? '';
+  if (!/\bno-transform\b/.test(cache) || (cache.match(/max-age=/g) ?? []).length !== 1) problems.push(`${path}: Cache-Control is "${cache}", expected one max-age and no-transform`);
   for (const m of html.matchAll(/\s(?:href|src)="(\/[^"#?]*)"/g)) if (!m[1].endsWith('/')) assets.add(m[1]);
 }
 for (const css of files.filter((f) => f.endsWith('.css'))) {
@@ -115,7 +134,7 @@ for (const path of assets) {
   const res = await get(path);
   await res.arrayBuffer();
   if (res.status !== 200) problems.push(`${path}: status ${res.status}, expected 200`);
-  else if (path.startsWith('/assets/') && !/immutable/.test(res.headers.get('cache-control') ?? '')) problems.push(`${path}: not cached as immutable`);
+  else if (path.startsWith('/assets/') && (!/immutable/.test(res.headers.get('cache-control') ?? '') || /max-age=0/.test(res.headers.get('cache-control') ?? ''))) problems.push(`${path}: not cached as immutable`);
 }
 for (const path of MISSING) {
   const res = await get(path);

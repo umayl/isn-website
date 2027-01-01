@@ -1,6 +1,6 @@
-# The revision of umayl/isn that reads every example on this site.
+# The revision of isn-lang/isn that reads every example on this site.
 # CI installs the reader from it with
-#   cargo install --locked --git https://github.com/umayl/isn --rev <rev> isn
+#   cargo install --locked --git https://github.com/isn-lang/isn --rev <rev> isn
 # and checks the links into README.md and ROADMAP.md against those files at
 # the same revision. Change it in its own commit, and rebuild before pushing.
 5cd2337a72915479660ab7ee6fb48df800a2efd6

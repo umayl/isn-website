@@ -3,7 +3,7 @@
 
 # isn-lang.org
 
-The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) (Interval-Scoped Notation). The site is static HTML written by one Node script, `build.mjs`, with no framework. Every ISN sample on it is read by the reference reader, `isn json` from umayl/isn, when the site is built, and every reading the pages show is the reader's answer. The build fails if a sample, a reading or a link is wrong.
+The source of isn-lang.org, the website for [ISN](https://github.com/isn-lang/isn) (Interval-Scoped Notation). The site is static HTML written by one Node script, `build.mjs`, with no framework. Every ISN sample on it is read by the reference reader, `isn json` from isn-lang/isn, when the site is built, and every reading the pages show is the reader's answer. The build fails if a sample, a reading or a link is wrong.
 
 ## Pages
 
@@ -33,7 +33,7 @@ On the home example, hovering or focusing a source line identifies its scope and
 Node and npm (CI uses Node 26), and the reader:
 
 ```
-cargo install --locked --git https://github.com/umayl/isn --rev <rev> isn
+cargo install --locked --git https://github.com/isn-lang/isn --rev <rev> isn
 ```
 
 where `<rev>` is the revision in [`isn-rev`](isn-rev). Then:
@@ -48,9 +48,9 @@ npm test
 
 The build reads these environment variables:
 
-- `ISN_BIN`: the reader to run. The default is `isn` on the path. A reader built in a checkout of umayl/isn, such as `../isn/target/release/isn`, works too; the build warns if that checkout is not at the pinned revision;
+- `ISN_BIN`: the reader to run. The default is `isn` on the path. A reader built in a checkout of isn-lang/isn, such as `../isn/target/release/isn`, works too; the build warns if that checkout is not at the pinned revision;
 - the build probes that bare `t` remains a free name and that explicit coordinate inputs work, rejecting readers that retain the earlier implicit-`t` behavior;
-- `ISN_REPO`: a checkout of umayl/isn that has the pinned revision. The default is `../isn`. Without one, the build fetches `README.md` at that revision from GitHub;
+- `ISN_REPO`: a checkout of isn-lang/isn that has the pinned revision. The default is `../isn`. Without one, the build fetches `README.md` at that revision from GitHub;
 - `ISN_README`: a `README.md` to check sample section names against instead;
 - `BASE_PATH`: the path the site is served under. The default is `/`.
 
@@ -87,7 +87,7 @@ The deployment workflow rebuilds the index daily, on manual dispatch on `main`, 
 `npm test` then serves `dist/` with a local server that stands in for Cloudflare's static assets, and checks:
 
 - pointer selection on controls and changing instrument values, while prose, non-interactive examples, commands and exact values remain selectable; keyboard and touch input and the no-script fallback are also exercised at desktop and mobile widths;
-- every page answers 200 with the `Content-Security-Policy` header from `dist/_headers`;
+- every page answers 200 with the `Content-Security-Policy` header from `dist/_headers`, and a `Cache-Control` with one `max-age` and `no-transform`, with the rules applied in Cloudflare's order;
 - every file a page or the stylesheet refers to answers 200, and files under `/assets/` are cached as immutable;
 - a missing page, a missing page under a folder and a missing asset each answer 404 with the 404 page;
 - a folder without its trailing slash redirects to it, and `/_headers` is not served;
@@ -108,7 +108,7 @@ For workbench themes, resolve references to colors first, then set all four prop
 
 ## Highlighting
 
-Samples are highlighted with [Shiki](https://shiki.style) at build time, using the TextMate grammar in [`grammar/`](grammar). The grammar is copied from a commit of [umayl/vscode-isn](https://github.com/umayl/vscode-isn), recorded in [`grammar/SOURCE`](grammar/SOURCE). `npm run sync-grammar -- <revision> [path]` copies it again from that commit of `../vscode-isn`, or of the checkout at the path given; it reads the commit with git, never the working tree. Each grammar scope maps to a role in [`src/lib/highlight.mjs`](src/lib/highlight.mjs): a top-level binding, `entity.name.function.binding.isn`, is a definition, as a stream name is.
+Samples are highlighted with [Shiki](https://shiki.style) at build time, using the TextMate grammar in [`grammar/`](grammar). The grammar is copied from a commit of [isn-lang/vscode-isn](https://github.com/isn-lang/vscode-isn), recorded in [`grammar/SOURCE`](grammar/SOURCE). `npm run sync-grammar -- <revision> [path]` copies it again from that commit of `../vscode-isn`, or of the checkout at the path given; it reads the commit with git, never the working tree. Each grammar scope maps to a role in [`src/lib/highlight.mjs`](src/lib/highlight.mjs): a top-level binding, `entity.name.function.binding.isn`, is a definition, as a stream name is.
 
 ## Deploying
 
@@ -116,12 +116,12 @@ The site is a Cloudflare Worker with static assets only, configured in [`wrangle
 
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs on every push and pull request, daily at 06:17 UTC, and on manual dispatch. It installs the reader at the revision in `isn-rev`, cached by that revision, and runs `npm test` in Chrome. Non-PR runs on `main` refresh the community index and deploy with Wrangler. The deploy needs two repository secrets, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; without them, the site is still built and checked, and the deploy is skipped with a notice.
 
-The build writes a Content-Security-Policy that loads scripts, stylesheets, fonts and images only from the site's own origin. It also allows inline style attributes, which position the scopes, ticks and cursor on the timelines.
+The build writes a Content-Security-Policy that loads scripts, stylesheets, fonts and images only from the site's own origin. It also allows inline style attributes, which position the scopes, ticks and cursor on the timelines. Every response is sent with `Cache-Control: no-transform`, so Cloudflare does not inject its Web Analytics beacon: the site uses no analytics, and the policy would block the beacon and log an error.
 
 ## Changing the reader
 
-`isn-rev` pins the revision of umayl/isn that reads every sample. To move it, change the revision, rebuild with a reader built from it, and fix any sample or link the build reports. The copy describes what umayl/isn builds and plans at that revision; it is checked by hand against the README and `ROADMAP.md`.
+`isn-rev` pins the revision of isn-lang/isn that reads every sample. To move it, change the revision, rebuild with a reader built from it, and fix any sample or link the build reports. The copy describes what isn-lang/isn builds and plans at that revision; it is checked by hand against the README and `ROADMAP.md`.
 
 ## License
 
-MIT. Instrument Sans and Victor Mono are under the SIL Open Font License 1.1. The grammar in `grammar/` is from umayl/vscode-isn, under MIT.
+MIT. Instrument Sans and Victor Mono are under the SIL Open Font License 1.1. The grammar in `grammar/` is from isn-lang/vscode-isn, under MIT.

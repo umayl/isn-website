@@ -1,4 +1,4 @@
-// Reads the VISN example from umayl/visn's README with `visn scene` and
+// Reads the VISN example from isn-lang/visn's README with `visn scene` and
 // writes the scenes to src/content/visn-scene.json, which the VISN page
 // draws. The build never runs visn; run this when the example or visn moves:
 //   VISN_BIN=path/to/visn node scripts/sync-visn-scene.mjs
@@ -12,7 +12,7 @@ if (!BIN) {
 }
 const REV = process.env.VISN_REV ?? '';
 
-// The first view in umayl/visn's README, with `height` bound by the program.
+// The first view in isn-lang/visn's README, with `height` bound by the program.
 const source = `height(timeₜ) {
     [0ₜ ⇒ 5ₜ] : 10 - time,
 }

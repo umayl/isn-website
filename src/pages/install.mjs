@@ -50,14 +50,14 @@ ${terminal([`isn json < request.json`], null, { label: 'Read command' })}
 </li>
 <li class="section" data-motion="section">
 <h2 id="editor">Editor support</h2>
-<p>The TextMate grammar in <a href="https://github.com/umayl/vscode-isn">umayl/vscode-isn<span class="ext" aria-hidden="true">↗</span></a> highlights ${nt('.isn')} files; a version of it highlights samples on this site. The extension is not on the Marketplace yet; build it from the repository and install the package it makes:</p>
+<p>The TextMate grammar in <a href="https://github.com/isn-lang/vscode-isn">isn-lang/vscode-isn<span class="ext" aria-hidden="true">↗</span></a> highlights ${nt('.isn')} files; a version of it highlights samples on this site. The extension is not on the Marketplace yet; build it from the repository and install the package it makes:</p>
 ${terminal(['npm ci', 'npm run package', 'code --install-extension isn-0.1.0.vsix'], null, { label: 'Extension commands' })}
 <p>The extension can also launch a locally installed ${nt('isn lsp')}. Put a compatible executable on the extension host's PATH or set ISN: Server Path; highlighting works without it. Diagnostics and other features depend on the server's capabilities; dynamic hover requires an explicit coordinate. The current server offers quick fixes for diagnostics that provide them when the client supports versioned edits; broader coverage remains planned. See the extension README for setup and <a href="${c.roadmap}">ROADMAP.md, V. Editor support<span class="ext" aria-hidden="true">↗</span></a> for remaining integration.</p>
 </li>
 <li class="section" data-motion="section">
 <h2 id="visn">VISN, optionally</h2>
-<p>${nt('visn scene')} reads a view at a coordinate and writes a scene a renderer can draw. It installs the same way, from <a href="https://github.com/umayl/visn">umayl/visn<span class="ext" aria-hidden="true">↗</span></a>:</p>
-${terminal(['cargo install --locked --git https://github.com/umayl/visn visn'], null, { label: 'VISN install command' })}
+<p>${nt('visn scene')} reads a view at a coordinate and writes a scene a renderer can draw. It installs the same way, from <a href="https://github.com/isn-lang/visn">isn-lang/visn<span class="ext" aria-hidden="true">↗</span></a>:</p>
+${terminal(['cargo install --locked --git https://github.com/isn-lang/visn visn'], null, { label: 'VISN install command' })}
 <p><a href="${c.base}visn/">What VISN adds</a></p>
 </li>
 </ol>

@@ -1,4 +1,4 @@
-// Vendors the TextMate grammar from a commit of umayl/vscode-isn, so the site
+// Vendors the TextMate grammar from a commit of isn-lang/vscode-isn, so the site
 // highlights ISN exactly as the editor does. The grammar is read from the
 // commit with git, never from the working tree, and grammar/SOURCE records
 // the commit.
@@ -28,5 +28,5 @@ if (!remote) console.warn(`warning: ${rev.slice(0, 7)} is on no remote branch of
 const dir = new URL('../grammar/', import.meta.url);
 mkdirSync(dir, { recursive: true });
 writeFileSync(new URL('isn.tmLanguage.json', dir), grammar);
-writeFileSync(new URL('SOURCE', dir), `${FILE} from umayl/vscode-isn at ${rev}\nLicensed under the MIT licence, as is umayl/vscode-isn.\n`);
+writeFileSync(new URL('SOURCE', dir), `${FILE} from isn-lang/vscode-isn at ${rev}\nLicensed under the MIT licence, as is isn-lang/vscode-isn.\n`);
 console.log(`grammar vendored from ${repo} at ${rev}`);

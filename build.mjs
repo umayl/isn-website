@@ -2,7 +2,7 @@
 // first; the build stops if any sample, reading or link is wrong.
 //
 //   ISN_BIN     the reader to run (default: `isn` on PATH)
-//   ISN_REPO    a checkout of umayl/isn holding the pinned revision
+//   ISN_REPO    a checkout of isn-lang/isn holding the pinned revision
 //               (default: ../isn). README.md is read from it at that revision,
 //               or else from GitHub, to check sample section names.
 //   ISN_README  README.md to check against instead
@@ -50,7 +50,7 @@ function stop(title, problems) {
 const bin = /[\\/]/.test(process.env.ISN_BIN ?? '') ? resolve(process.env.ISN_BIN) : process.env.ISN_BIN || 'isn';
 const base = `/${(process.env.BASE_PATH ?? '/').replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
 const rev = readFileSync(join(ROOT, 'isn-rev'), 'utf8').split('\n').map((l) => l.trim()).find((l) => /^[0-9a-f]{40}$/.test(l));
-if (!rev) stop('isn-rev', ['has no 40-character revision of umayl/isn']);
+if (!rev) stop('isn-rev', ['has no 40-character revision of isn-lang/isn']);
 
 const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 });
 
@@ -62,12 +62,12 @@ async function atRev(file) {
   try {
     return { text: git(repo, 'show', `${rev}:${file}`), from: `${repo} at ${rev.slice(0, 7)}` };
   } catch { /* no local checkout with that revision */ }
-  const url = `https://raw.githubusercontent.com/umayl/isn/${rev}/${file}`;
+  const url = `https://raw.githubusercontent.com/isn-lang/isn/${rev}/${file}`;
   try {
     const res = await fetch(url);
     if (res.ok) return { text: await res.text(), from: url };
   } catch { /* offline */ }
-  stop(`${file} of umayl/isn`, [`not found at ${rev.slice(0, 7)} in ${repo} (ISN_REPO), ISN_README or on GitHub`]);
+  stop(`${file} of isn-lang/isn`, [`not found at ${rev.slice(0, 7)} in ${repo} (ISN_REPO), ISN_README or on GitHub`]);
 }
 
 const spec = await atRev('README.md');
@@ -75,7 +75,7 @@ log(`Sample section names are checked against README.md from ${spec.from}.`);
 const unknown = Object.entries(examples).filter(([, ex]) => ex.readme && !githubAnchors(spec.text).has(ex.readme));
 if (unknown.length) stop('Samples that name a section the README does not have', unknown.map(([id, ex]) => `${id}: #${ex.readme}`));
 
-// A reader built in a checkout of umayl/isn should be built from the pinned
+// A reader built in a checkout of isn-lang/isn should be built from the pinned
 // revision.
 if (existsSync(bin)) {
   let top = null, built = null;
@@ -216,18 +216,25 @@ const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "style-src-attr 'unsafe-inline'",
   "img-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
 ].join('; ');
-write('_headers', `${base}assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
-${base}community-index.json
-  Content-Type: application/json; charset=utf-8
-  Cache-Control: public, max-age=300
-  Access-Control-Allow-Origin: *
-
-${base}*
+// Cloudflare applies every matching rule in byte order of the pattern, so
+// `*` runs first; the narrower rules detach its Cache-Control and set their
+// own. `no-transform` keeps the edge from injecting the Web Analytics beacon,
+// which the CSP would block: the site loads nothing from another origin.
+write('_headers', `${base}*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
   Content-Security-Policy: ${CSP}
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+${base}assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable, no-transform
+
+${base}community-index.json
+  ! Cache-Control
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: public, max-age=300, no-transform
+  Access-Control-Allow-Origin: *
 `);
 
 // 5. Check what was written. Weight is reported, not budgeted: the gate is

@@ -12,7 +12,7 @@
 //                `deployedBy` (isn-lang.org only; the other repositories are
 //                libraries and tools installed from GitHub, with no deploy)
 
-export const GITHUB = 'https://github.com/umayl';
+export const GITHUB = 'https://github.com/isn-lang';
 export const commitUrl = (repo, hash) => `${GITHUB}/${repo}/commit/${hash}`;
 export const checked = '2026-12-26';
 
@@ -26,7 +26,7 @@ export const STATES = {
 // The one deploy so far: run 1 of "Build, check and deploy", at d823975, whose
 // Deploy to Cloudflare step succeeded. It deployed the site as of that commit,
 // so every earlier commit of isn-website went live with it.
-const SITE_DEPLOY = { run: 'https://github.com/umayl/isn-website/actions/runs/51815952679', at: 'd823975417fa1ba3b265633299c942ef512afb00', date: '2026-12-25' };
+const SITE_DEPLOY = { run: 'https://github.com/isn-lang/isn-website/actions/runs/51815952679', at: 'd823975417fa1ba3b265633299c942ef512afb00', date: '2026-12-25' };
 
 export const projects = [
   {

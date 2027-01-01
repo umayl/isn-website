@@ -41,7 +41,7 @@ const memo = `<section class="memo" id="memo" aria-labelledby="memo-title">
 <h3 class="no-anchor">Design directions under consideration</h3>
 <p>These are proposals awaiting a decision, not rules of the language:</p>
 <ul>
-<li><strong>Quoted text as opaque values.</strong> Text could be allowed only as opaque quoted values that can be displayed and compared for equality, and nothing else.</li>
+<li><strong>Quoted text as a character stream.</strong> Quoted text could become a stream of characters that records its own length, so joining, slicing, comparing and measuring text are ordinary ISN library functions. A shared preprocessing step, <code class="nt">isn-str</code>, would do the conversion, and ISN itself would not change. Not implemented.</li>
 <li><strong>No dot access.</strong> Whether to avoid forms such as <code class="nt">settings.theme</code> in favour of reading blocks key by key.</li>
 <li><strong>Cross-file overrides through <code class="nt">config/</code>.</strong> Whether a sheet in a <code class="nt">config/</code> folder could override another file’s values, later wins, with the override visible in the trail.</li>
 <li><strong><code class="nt">.visn</code> is drawn, <code class="nt">.isn</code> is data.</strong> Whether visual choices belong only in <code class="nt">.visn</code> files, so models export cleanly through <code class="nt">isn json</code>.</li>

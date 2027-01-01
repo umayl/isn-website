@@ -1,7 +1,7 @@
 // Every ISN sample on the site. The build sends each one to the reference
 // reader and fails if a valid sample has an error, if an error sample does not
 // fail the way it says, or if a reading shown here differs from the reader's.
-// Sources are adapted from the README (umayl/isn) and its tests/readme.rs;
+// Sources are adapted from the README (isn-lang/isn) and its tests/readme.rs;
 // `readme` names the section each comes from, and the build checks it exists.
 
 const ball = `ball(xₜ) {

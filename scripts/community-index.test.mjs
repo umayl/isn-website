@@ -249,7 +249,7 @@ test('library consumes only a validated saved index and self-hosts avatars', asy
 
 test('library navigation names the current destination on desktop and mobile', () => {
   const page = library({ base: '/', community: communityLibrary({ version: 1, views: [] }) });
-  const html = shell({ ...page, base: '/', assets: { css: '', js: '', font: '' }, spec: 'https://github.com/umayl/isn' });
+  const html = shell({ ...page, base: '/', assets: { css: '', js: '', font: '' }, spec: 'https://github.com/isn-lang/isn' });
   assert.match(html, /href="\/ecosystem\/" aria-current="page"/);
   assert.equal([...html.matchAll(/href="\/library\/" aria-current="page"/g)].length, 2);
 });

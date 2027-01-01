@@ -95,7 +95,7 @@ ${legend}
 <ol class="history">
 ${rows}
 </ol>
-<p>The repositories: ${projects.map((p) => `<a href="https://github.com/umayl/${esc(p.repo)}">umayl/${esc(p.repo)}<span class="ext" aria-hidden="true">↗</span></a>`).join(', ')}.</p>
+<p>The repositories: ${projects.map((p) => `<a href="https://github.com/isn-lang/${esc(p.repo)}">isn-lang/${esc(p.repo)}<span class="ext" aria-hidden="true">↗</span></a>`).join(', ')}.</p>
 `,
   };
 }

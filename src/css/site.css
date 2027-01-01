@@ -69,7 +69,7 @@ a:hover { text-decoration-color: var(--meaning-current); text-decoration-thickne
 [data-scrolled] .site-name { font-size: 1.25rem; }
 .nav > ul { display: flex; align-items: center; gap: clamp(.25rem, 1.4vw, 1.25rem); list-style: none; margin: 0; padding: 0; }
 .nav li { display: flex; align-items: center; }
-.nav a, .footer-site a, .footer-repos a { text-decoration: none; }
+.nav a, .footer-site a, .footer-repos a, .footer-social a { text-decoration: none; }
 .nav > ul > li > a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding-inline: .5rem; font-size: .9375rem; color: var(--ink-2); }
 .nav > ul > li:last-child > a { padding-inline-end: 0; }
 .nav > ul > li > a:hover { color: var(--ink-1); }
@@ -105,12 +105,15 @@ a:hover { text-decoration-color: var(--meaning-current); text-decoration-thickne
 /* ——— Footer. */
 .site-footer { margin-top: clamp(4rem, 9vw, 8rem); padding: 0 0 2.5rem; color: var(--ink-2); font-size: .9375rem; }
 .footer-axis { height: 9px; border-top: 1px solid var(--ink-1); background: repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 10%) 0 0 / 100% 6px no-repeat; }
-.footer-grid { display: grid; grid-template-columns: 2fr 1.4fr 1fr; gap: 1.5rem var(--gutter); max-width: var(--page); margin: 1.75rem auto 0; padding-inline: var(--pad); }
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) max-content minmax(0, 1fr) max-content; gap: 1.5rem var(--gutter); max-width: var(--page); margin: 1.75rem auto 0; padding-inline: var(--pad); }
 .footer-grid ul { list-style: none; margin: 0; padding: 0; }
 .footer-grid li a { display: inline-flex; align-items: center; min-height: 32px; }
 @media (pointer: coarse) { .controls button { min-height: 44px; } }
 .footer-grid a:hover { text-decoration: underline; text-decoration-color: var(--meaning-current); }
 .footer-name { margin: 0; max-width: 19.5em; }
+@media (max-width: 63.99rem) and (min-width: 48rem) {
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+}
 @media (max-width: 47.99rem) {
   .footer-grid { grid-template-columns: 1fr; }
   .footer-grid li a { min-height: 44px; }

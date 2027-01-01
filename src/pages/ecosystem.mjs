@@ -7,9 +7,9 @@ const list = (kind, items) => `<p class="state-head">${kind === 'built' ? 'Built
 // The hub: one section per project, each with what is built and what is
 // planned. The status table and the evidence live on /roadmap/.
 export default function ecosystem(c) {
-  const gh = (repo) => `https://github.com/umayl/${repo}`;
+  const gh = (repo) => `https://github.com/isn-lang/${repo}`;
   const project = (id, name, repo, lede, built, planned, more = '') => `<section class="section project" data-motion="section" aria-labelledby="${id}">
-<p class="kicker"><a href="${gh(repo)}">umayl/${repo}${ext}</a></p>
+<p class="kicker"><a href="${gh(repo)}">isn-lang/${repo}${ext}</a></p>
 <h2 id="${id}">${name}</h2>
 <p class="lede">${lede}</p>
 <div class="lists">
@@ -53,7 +53,7 @@ ${project('visn', 'VISN', 'visn', `A view is an ISN stream whose keys are visual
     'drags that write back through known inverses',
   ], `<p><a href="${c.base}visn/">What VISN adds, with a scene it drew</a></p>`)}
 
-${project('vscode', 'Editor support', 'vscode-isn', 'An extension for Visual Studio Code. This site highlights samples with the same grammar, copied from a commit of umayl/vscode-isn.', [
+${project('vscode', 'Editor support', 'vscode-isn', 'An extension for Visual Studio Code. This site highlights samples with the same grammar, copied from a commit of isn-lang/vscode-isn.', [
     'the TextMate grammar, which highlights both spellings; its test suite can check the ISN README when a checkout is supplied',
     `quick fixes from ${nt('isn lsp')} for diagnostics that provide them, with a client that supports versioned edits`,
   ], [
@@ -68,7 +68,7 @@ ${project('workbench', 'The workbench <span class="badge">in development</span>'
   ], `<p><a href="${c.base}roadmap/#workbench">The workbench plan</a></p>`)}
 
 <section class="section project" data-motion="section" aria-labelledby="site">
-<p class="kicker"><a href="${gh('isn-website')}">umayl/isn-website${ext}</a></p>
+<p class="kicker"><a href="${gh('isn-website')}">isn-lang/isn-website${ext}</a></p>
 <h2 id="site">This site</h2>
 <p>Static pages, built ahead of time. The build sends every sample to the reference reader at revision <code>${c.rev.slice(0, 7)}</code> and stops if a sample that should read fails, if one that should fail does not, if any reading on these pages differs from the reader's, or if a sample names a README section that does not exist. The sliders show readings taken at build time; nothing on this site evaluates ISN in the browser.</p>
 </section>

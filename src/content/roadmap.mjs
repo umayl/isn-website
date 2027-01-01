@@ -17,7 +17,7 @@
 // No item claims a user, partner, funder, deployment, certification or
 // measured result. Text may hold `code` spans, drawn in the notation face.
 
-const ISN_REPO = 'https://github.com/umayl/isn';
+const ISN_REPO = 'https://github.com/isn-lang/isn';
 // Keep named source sections as copy; GitHub links resolve to the repository overview.
 export const roadmapAt = (_anchor) => ISN_REPO;
 export const readmeAt = (_anchor) => ISN_REPO;
@@ -57,7 +57,7 @@ export const questions = [
 ];
 
 // 03. Evidence: the ticked harder demonstrations in ROADMAP I.H.
-const DEMOS = 'https://github.com/umayl/isn';
+const DEMOS = 'https://github.com/isn-lang/isn';
 export const evidence = [
   {
     id: 'two-counters',
@@ -297,7 +297,7 @@ export const next = [
     title: 'Views you can drag',
     text: 'Edits on the drawing that flow back to the text. Views made of coordinate transforms with known inverses, so dragging a mark writes back exactly. Six pictures from other fields, built without new syntax: a piano roll, a Gantt chart, a timing diagram, animation keyframes, a budget and a route profile.',
     roadmap: [{ label: 'III VISN', anchor: 'iii-visn' }],
-    progress: 'Lanes and Orbit are published in umayl/visn; the broader built-in views item remains unchecked in the core roadmap.',
+    progress: 'Lanes and Orbit are published in isn-lang/visn; the broader built-in views item remains unchecked in the core roadmap.',
   },
   {
     id: 'workbench',
@@ -560,10 +560,10 @@ export const support = {
     topics: ['Grants & funding', 'Research collaboration', 'Research inquiries'],
   },
   ways: [
-    { title: 'Star or watch the repository', text: 'Stars and watchers are public, and show anyone reviewing the project that people follow it.', href: 'https://github.com/umayl/isn', label: 'github.com/umayl/isn' },
-    { title: 'Try the reader and file issues', text: 'Install it with cargo, run the examples, and report anything that reads wrong or reads unclearly.', href: 'https://github.com/umayl/isn/issues', label: 'Open an issue' },
+    { title: 'Star or watch the repository', text: 'Stars and watchers are public, and show anyone reviewing the project that people follow it.', href: 'https://github.com/isn-lang/isn', label: 'github.com/isn-lang/isn' },
+    { title: 'Try the reader and file issues', text: 'Install it with cargo, run the examples, and report anything that reads wrong or reads unclearly.', href: 'https://github.com/isn-lang/isn/issues', label: 'Open an issue' },
     { title: 'Contribute', text: 'The roadmap lists every open task and the test that closes it.', href: ISN_REPO, label: 'Read the roadmap' },
-    { title: 'Cite the work', text: 'If ISN informs your research, cite it as: Oladapo Oyelaja, ISN: Interval-Scoped Notation, github.com/umayl/isn.', href: 'https://github.com/umayl/isn', label: 'The repository' },
+    { title: 'Cite the work', text: 'If ISN informs your research, cite it as: Oladapo Oyelaja, ISN: Interval-Scoped Notation, github.com/isn-lang/isn.', href: 'https://github.com/isn-lang/isn', label: 'The repository' },
     { title: 'Reach out on GitHub', text: 'For grants, research collaboration or sponsorship, through the author\'s profile or an issue.', href: 'https://github.com/umayl', label: 'github.com/umayl' },
   ],
   footerLine: { text: 'ISN is independent and unfunded. Support the work.', page: 'roadmap/', anchor: 'support' },

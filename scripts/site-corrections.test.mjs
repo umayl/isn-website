@@ -202,7 +202,7 @@ test('roadmap groups status without repeated item labels and keeps evidence acce
   assert.match(body, /class="bracket-label" aria-hidden="true"/);
   assert.match(body, /id="now-lean"[\s\S]*?Published Lean 4 proofs/);
   assert.doesNotMatch(body, /Next: local and unmerged/);
-  assert.equal(evidenceTests, 'https://github.com/umayl/isn');
+  assert.equal(evidenceTests, 'https://github.com/isn-lang/isn');
   assert.equal((body.match(/href="mailto:oladapo\.oye@proton\.me"/g) ?? []).length, 1);
 });
 
@@ -251,7 +251,7 @@ test('public status reflects the tested demonstrations and their limits', () => 
 });
 
 test('editor status distinguishes existing quick fixes from remaining coverage', () => {
-  const { body } = ecosystemPage({ base: '/', rev: '5792e35', jsonDoc: 'https://github.com/umayl/isn' });
+  const { body } = ecosystemPage({ base: '/', rev: '5792e35', jsonDoc: 'https://github.com/isn-lang/isn' });
   const editor = body.match(/<section class="section project"[^>]*aria-labelledby="vscode">([\s\S]*?)<\/section>/)?.[1];
   assert.ok(editor);
   assert.match(editor, /class="state-list built">[\s\S]*?quick fixes from .*?diagnostics that provide them.*?versioned edits/);
@@ -263,7 +263,7 @@ test('diagnostic and benchmark status distinguishes existing work from plans', (
   const state = PROJECTS.find((item) => item.name === 'ISN').state;
   assert.match(state, /Some warnings exist; further warnings, hints, info and queries remain planned/);
   assert.ok(limits.some((item) => /Some warnings exist; further warnings, hints, info/.test(item)));
-  const { body } = ecosystemPage({ base: '/', rev: '5792e35', jsonDoc: 'https://github.com/umayl/isn' });
+  const { body } = ecosystemPage({ base: '/', rev: '5792e35', jsonDoc: 'https://github.com/isn-lang/isn' });
   assert.match(body, /partial probes exist, but the project makes no claim about speed/);
   assert.match(next.find((item) => item.id === 'benchmarks').text, /Partial probes.*do not establish overall speed or scale/);
   assert.match(scale.caveat, /Partial benchmark probes exist.*do not establish overall speed/);
@@ -292,19 +292,19 @@ test('workbench status distinguishes a public branch from a released app', () =>
   assert.ok(release.entries.every((entry) => entry.commits?.every((hash) => /^[0-9a-f]{40}$/.test(hash))));
   const history = changelogPage().body;
   assert.match(history, /Published branch/);
-  assert.match(history, /https:\/\/github\.com\/umayl\/isn-workbench\/commit\/a46f5db4f30a765ff988451009733b4cc31903d4/);
+  assert.match(history, /https:\/\/github\.com\/isn-lang\/isn-workbench\/commit\/a46f5db4f30a765ff988451009733b4cc31903d4/);
   assert.doesNotMatch(history, /Committed locally; not yet on GitHub/);
 });
 
 test('GitHub documentation links land on repository home pages', () => {
-  const repository = 'https://github.com/umayl/isn';
+  const repository = 'https://github.com/isn-lang/isn';
   assert.equal(readmeAt('viii-formal-proofs'), repository);
   assert.equal(roadmapAt('ib-read'), repository);
   assert.ok(evidence.flatMap((item) => item.files ?? []).every((file) => file.href === repository));
   assert.equal(support.ways.find((way) => way.title === 'Contribute').href, repository);
   assert.equal(isGitHubFileView(repository), false);
-  assert.equal(isGitHubFileView('https://github.com/umayl/isn/blob/main/README.md'), true);
-  assert.equal(isGitHubFileView('https://github.com/umayl/isn/tree/main/examples'), true);
+  assert.equal(isGitHubFileView('https://github.com/isn-lang/isn/blob/main/README.md'), true);
+  assert.equal(isGitHubFileView('https://github.com/isn-lang/isn/tree/main/examples'), true);
 });
 
 test('the shared footer keeps the requested lowercase-handle byline', () => {
@@ -315,7 +315,7 @@ test('the shared footer keeps the requested lowercase-handle byline', () => {
     description: 'ISN',
     body: '<p>Content</p>',
     assets: { css: 'assets/site.css', js: 'assets/site.js', font: 'assets/font.woff2' },
-    spec: 'https://github.com/umayl/isn',
+    spec: 'https://github.com/isn-lang/isn',
   });
   assert.match(html, /Written by Oladapo Oyelaja — “umayl”/);
 });

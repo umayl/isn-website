@@ -3,7 +3,7 @@ import { support } from './content/roadmap.mjs';
 import { esc } from './lib/render.mjs';
 
 export const ORIGIN = 'https://isn-lang.org';
-export const GITHUB = 'https://github.com/umayl';
+export const GITHUB = 'https://github.com/isn-lang';
 
 // The ecosystem menu. The workbench has no page until its web build ships;
 // its plan lives on the roadmap.
@@ -100,16 +100,21 @@ ${anchored(body)}
 <div class="footer-grid">
 <p class="footer-name"><strong>ISN</strong>, Interval-Scoped Notation. Written by Oladapo Oyelaja — “umayl”.</p>
 <ul class="footer-repos" aria-label="Repositories">
-<li><a href="${GITHUB}/isn">${ext('umayl/isn')}</a></li>
-<li><a href="${GITHUB}/visn">${ext('umayl/visn')}</a></li>
-<li><a href="${GITHUB}/isn-workbench">${ext('umayl/isn-workbench')}</a></li>
-<li><a href="${GITHUB}/vscode-isn">${ext('umayl/vscode-isn')}</a></li>
-<li><a href="${GITHUB}/isn-website">${ext('umayl/isn-website')}</a></li>
+<li><a href="${GITHUB}/isn">${ext('isn-lang/isn')}</a></li>
+<li><a href="${GITHUB}/visn">${ext('isn-lang/visn')}</a></li>
+<li><a href="${GITHUB}/isn-workbench">${ext('isn-lang/isn-workbench')}</a></li>
+<li><a href="${GITHUB}/vscode-isn">${ext('isn-lang/vscode-isn')}</a></li>
+<li><a href="${GITHUB}/isn-website">${ext('isn-lang/isn-website')}</a></li>
 </ul>
 <ul class="footer-site" aria-label="This site">
 <li><a href="${base}changelog/"${current('changelog/')}>Changelog</a></li>
 <li><a href="${base}roadmap/#${esc(support.footerLine.anchor)}">Support / contact</a></li>
 <li>Code and text under the MIT licence</li>
+</ul>
+<ul class="footer-social" aria-label="Community">
+<li><a href="https://x.com/isn_lang">X<span class="ext" aria-hidden="true">↗</span></a></li>
+<li><a href="https://www.reddit.com/r/isn_lang/">r/isn_lang<span class="ext" aria-hidden="true">↗</span><span class="vh"> (Reddit)</span></a></li>
+<li><a href="https://www.reddit.com/user/isn_lang/">u/isn_lang<span class="ext" aria-hidden="true">↗</span><span class="vh"> (Reddit)</span></a></li>
 </ul>
 </div>
 </footer>

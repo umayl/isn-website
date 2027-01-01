@@ -1,4 +1,4 @@
-// Syntax roles for ISN. The TextMate grammar vendored from umayl/vscode-isn is
+// Syntax roles for ISN. The TextMate grammar vendored from isn-lang/vscode-isn is
 // the only description of ISN's syntax here: this file maps the grammar's
 // scopes to a few semantic roles and never tokenizes ISN itself. The roles
 // are written into the markup as `tok-<role>` classes; how they look is the

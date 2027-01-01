@@ -1,4 +1,4 @@
-﻿import {
+import {
   PROPERTIES, TIERS, chapters, coda, evidence, evidenceBacking, evidenceTests, hero, horizon, limits, limitsSource,
   mission, next, now, principles, problem, questions, readmeAt, roadmapAt, scale, support, workbench,
 } from '../content/roadmap.mjs';
@@ -51,7 +51,7 @@ ${publicNow.map((item) => {
 <ul>
 ${item.backing.map((b) => `<li>${link(roadmapAt(b.anchor), `ROADMAP ${b.section}`)}: ${rich(b.tick)}${b.note ? ` <small class="source-note">Clarification: ${rich(b.note)}.</small>` : ''}</li>`).join('\n')}
 </ul>
-${row ? `<p>Status table: ${esc(row.name)}, <a href="https://github.com/umayl/${esc(row.repo)}">umayl/${esc(row.repo)}</a>.</p>` : ''}
+${row ? `<p>Status table: ${esc(row.name)}, <a href="https://github.com/isn-lang/${esc(row.repo)}">isn-lang/${esc(row.repo)}</a>.</p>` : ''}
 </details>
 </li>`;
 }).join('\n')}
@@ -226,7 +226,7 @@ ${chapter('support', supportItems())}
 
 <section class="coda" data-motion="section" aria-labelledby="coda">
 <h2 id="coda">${rich(coda.title)}</h2>
-<p>${rich(coda.text)} ${link(roadmapAt('roadmap'), 'The roadmap on GitHub')}, <a href="${esc(c.base)}install/">install the reader</a>, or <a href="https://github.com/umayl/isn/issues">open an issue</a>.</p>
+<p>${rich(coda.text)} ${link(roadmapAt('roadmap'), 'The roadmap on GitHub')}, <a href="${esc(c.base)}install/">install the reader</a>, or <a href="https://github.com/isn-lang/isn/issues">open an issue</a>.</p>
 <p class="support-line"><a href="#get-in-touch">${rich(support.footerLine.text)}</a></p>
 </section>
 </div>

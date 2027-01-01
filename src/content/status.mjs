@@ -3,7 +3,7 @@
 // separately in isn-rev; project status can be newer than that reader.
 import { nt } from '../lib/render.mjs';
 
-const GITHUB = 'https://github.com/umayl';
+const GITHUB = 'https://github.com/isn-lang';
 
 export const PROJECTS = [
   {
@@ -29,7 +29,7 @@ export const PROJECTS = [
 ];
 
 export function statusTable() {
-  const rows = PROJECTS.map((p) => `<tr role="row"><th scope="row" role="rowheader">${p.name}<br><a href="${GITHUB}/${p.repo}">umayl/${p.repo}</a></th><td role="cell">${p.what}</td><td role="cell">${p.state}</td></tr>`).join('\n');
+  const rows = PROJECTS.map((p) => `<tr role="row"><th scope="row" role="rowheader">${p.name}<br><a href="${GITHUB}/${p.repo}">isn-lang/${p.repo}</a></th><td role="cell">${p.what}</td><td role="cell">${p.state}</td></tr>`).join('\n');
   return `<table class="status" role="table">
 <caption>The projects and their state</caption>
 <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Project</th><th scope="col" role="columnheader">What it is</th><th scope="col" role="columnheader">State</th></tr></thead>
