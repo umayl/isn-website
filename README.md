@@ -15,7 +15,7 @@ The source of isn-lang.org, the website for [ISN](https://github.com/isn-lang/is
 - `/library/`: community `.isn` files discovered in public repositories tagged `visn-view`;
 - `/roadmap/`: what is built and tested now, what comes next, and the horizon, from [`src/content/roadmap.mjs`](src/content/roadmap.mjs) and [`src/content/status.mjs`](src/content/status.mjs);
 - `/changelog/`: what changed in each project, newest first, from [`src/content/changelog.mjs`](src/content/changelog.mjs);
-- `/study/`: a concept study of the planned workbench, not listed in the sitemap. Its sheets are in [`src/content/study.mjs`](src/content/study.mjs); every reading it shows is read by the build (`src/lib/study.mjs`) and [`src/js/study.js`](src/js/study.js) only moves between them;
+- `/study/`: the latest V3 motion study first, with descriptions and an archive of earlier A–C and interactive explorations. The MP4 is a scripted design concept, not a recording of released software. The earlier interactive study's sheets are in [`src/content/study.mjs`](src/content/study.mjs); every reading it shows is read by the build (`src/lib/study.mjs`) and [`src/js/study.js`](src/js/study.js) only moves between them;
 - `404.html`: the page served, with status 404, for any path that has no file.
 
 The pages are the modules in [`src/pages/`](src/pages/), listed in `PAGES` in `build.mjs`.

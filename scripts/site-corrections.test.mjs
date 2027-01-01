@@ -14,6 +14,7 @@ import { code, frameData, inline, readout, readoutRows, readingsTable, valueMark
 import changelogPage from '../src/pages/changelog.mjs';
 import ecosystemPage from '../src/pages/ecosystem.mjs';
 import roadmapPage from '../src/pages/roadmap.mjs';
+import studyPage from '../src/pages/study.mjs';
 
 const exactDrop = examples.drop.readings.find((reading) => reading.at === '2.999').key;
 
@@ -208,22 +209,36 @@ test('roadmap groups status without repeated item labels and keeps evidence acce
   assert.doesNotMatch(body, /proton\.me/);
 });
 
-test('workbench studies are labeled as older mockups and use the site base', () => {
-  const { body } = roadmapPage({
+test('workbench pages distinguish the latest film from described archives without eager video downloads', () => {
+  const context = {
     base: '/preview/',
     statusTable: () => '',
     hl: { lines: (text) => [[{ text, role: null }]] },
-  });
-  assert.match(body, /Design studies, not a released application/);
-  assert.match(body, /before later ISN and VISN changes/);
-  assert.match(body, /elements from all three studies together through different views/);
-  assert.match(body, /integration is not yet complete/);
-  for (const direction of ['a', 'b', 'c']) {
-    for (const theme of ['dark', 'light']) {
-      assert.ok(body.includes(`/preview/media/workbench-${direction}-${theme}.mp4`));
+    rev: '5cd2337',
+    study: { readings: {} },
+  };
+  for (const { body } of [roadmapPage(context), studyPage(context)]) {
+    assert.match(body, /Latest study · V3/);
+    assert.match(body, /Scripted design concept, not a recording of a released application/);
+    assert.ok(body.indexOf('id="latest-study"') < body.indexOf('id="earlier-studies"'));
+    assert.match(body, /Archived explorations, not the current design or a specification/);
+    assert.match(body, /largely been set aside/);
+    assert.match(body, /poster="\/preview\/media\/workbench-v3-study\.webp"/);
+    assert.match(body, /src="\/preview\/media\/workbench-v3-study\.mp4"/);
+    for (const direction of ['a', 'b', 'c']) {
+      for (const theme of ['dark', 'light']) {
+        assert.ok(body.includes(`/preview/media/workbench-${direction}-${theme}.mp4`));
+      }
     }
+    const videos = [...body.matchAll(/<video\b([^>]*)>/g)];
+    assert.equal(videos.length, 7);
+    for (const [, attributes] of videos) {
+      assert.match(attributes, /\bcontrols\b/);
+      assert.match(attributes, /preload="none"/);
+      assert.doesNotMatch(attributes, /\bautoplay\b/);
+    }
+    assert.doesNotMatch(body, /elements from all three studies together/);
   }
-  assert.doesNotMatch(body, /<video[^>]*autoplay/);
 });
 
 test('public status reflects the tested demonstrations and their limits', () => {

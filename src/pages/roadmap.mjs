@@ -4,6 +4,7 @@ import {
 } from '../content/roadmap.mjs';
 import { PROJECTS } from '../content/status.mjs';
 import { esc, inline, nt } from '../lib/render.mjs';
+import { earlierStudies, latestStudy } from '../lib/studies.mjs';
 
 // Text from the content modules is escaped; `code` spans become notation.
 const rich = (s) => String(s ?? '').split('`').map((part, i) => (i % 2 ? nt(part) : esc(part))).join('');
@@ -152,35 +153,19 @@ ${evidence.map((e) => `<li id="evidence-${e.id}" data-motion="section">
 
 const workbenchPlan = (c) => {
   const ref = (s) => link(s.doc === 'readme' ? readmeAt(s.anchor) : roadmapAt(s.anchor), s.label);
-  const study = (id, name) => `<figure class="workbench-study">
-<figcaption><strong>${esc(name)}</strong></figcaption>
-<video controls playsinline preload="metadata" aria-label="${esc(name)}: dark design study">
-<source src="${esc(c.base)}media/workbench-${id}-dark.mp4" type="video/mp4">
-<a href="${esc(c.base)}media/workbench-${id}-dark.mp4">Download the dark design study</a>.
-</video>
-<details class="workbench-study-light">
-<summary>Watch the light version</summary>
-<video controls playsinline preload="none" aria-label="${esc(name)}: light design study">
-<source src="${esc(c.base)}media/workbench-${id}-light.mp4" type="video/mp4">
-<a href="${esc(c.base)}media/workbench-${id}-light.mp4">Download the light design study</a>.
-</video>
-</details>
-</figure>`;
   return `<p>${tier('next')} ${rich(workbench.state)}</p>
 <ul class="plan">
 ${workbench.plan.map((p) => `<li>${rich(p)}</li>`).join('\n')}
 </ul>
 <p>${rich(workbench.principle)}</p>
 <p class="progress"><strong>Under way:</strong> ${rich(workbench.progress)}</p>
-<p><strong>Design studies, not a released application.</strong> These silent mockups explore three ways to see and interact with a study. They were made before later ISN and VISN changes, so their notation and behavior may be outdated. The current workbench is an early, incomplete prototype and is not publicly deployed.</p>
-<p>The workbench is intended to bring elements from all three studies together through different views of the same study. That integration is not yet complete.</p>
+<p><strong>Design studies, not a released application.</strong> V3 is the latest motion study, combining the Instrument and Orbit directions with an extensible workspace. Notation has largely been set aside. The implementation is still incomplete and is not publicly deployed.</p>
 <p>ISN describes the system; VISN describes how to draw it. The planned view system would let a person switch between presentations without changing the underlying study, inspect the readings behind a drawing, and make visual edits that are reflected in the notation. A trail would keep those choices revisitable.</p>
-${study('a', 'A · Instrument')}
-${study('b', 'B · Orbit')}
-${study('c', 'C · Notation')}
+${latestStudy(c.base)}
+${earlierStudies(c.base)}
 <figure class="workbench-study">
-<figcaption><strong>D · Workbench concept study</strong> &mdash; <a href="${esc(c.base)}study/">Open the study</a></figcaption>
-<p>Seven short scenes on real ISN sheets: provenance, visible gaps, forks in a trail, views, package previews, a self-hosted settings cascade and where the project could be paid for. Every reading in it comes from the reference reader; the workbench around them is a concept.</p></figure>
+<figcaption><strong>Earlier interactive concept</strong> &mdash; <a href="${esc(c.base)}study/#earlier-interactive">Open the earlier study</a></figcaption>
+<p>Seven reader-backed scenes explore provenance, gaps, forks, package previews and self-hosting. This is architectural history, not the latest visual direction.</p></figure>
 <p class="source">Specification and plan: ${workbench.spec.map(ref).join(', ')}.</p>`;
 };
 

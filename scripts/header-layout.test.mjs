@@ -10,7 +10,7 @@ import { createHighlighter } from '../src/lib/highlight.mjs';
 import { inline, timeline } from '../src/lib/render.mjs';
 
 const dist = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.mp4': 'video/mp4', '.webp': 'image/webp' };
 let server, browser, origin;
 
 before(async () => {
@@ -27,6 +27,104 @@ before(async () => {
   browser = await chromium.launch({ channel: process.env.BROWSER ?? (process.platform === 'win32' ? 'msedge' : 'chrome') });
 });
 after(async () => { await browser?.close(); await new Promise((ok) => server?.close(ok)); });
+
+test('latest study video waits for playback and archived clips remain discoverable', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const requests = [];
+  page.on('request', (request) => { if (request.url().endsWith('.mp4')) requests.push(request.url()); });
+  try {
+    await page.goto(`${origin}/study/`);
+    const film = page.locator('#latest-study video');
+    await film.scrollIntoViewIfNeeded();
+    assert.equal(await film.evaluate((video) => video.readyState), 0);
+    assert.deepEqual(requests, []);
+    await page.locator('#earlier-studies > details > summary').click();
+    assert.ok(await page.locator('#earlier-studies video').first().isVisible());
+    assert.deepEqual(requests, []);
+    await film.scrollIntoViewIfNeeded();
+    await film.evaluate((video) => video.play());
+    await page.waitForFunction(() => document.querySelector('#latest-study video').currentTime > .25);
+    const state = await film.evaluate((video) => {
+      video.pause();
+      return { error: video.error?.message, duration: video.duration, width: video.videoWidth, height: video.videoHeight };
+    });
+    assert.equal(state.error, undefined);
+    assert.ok(state.duration > 0 && state.duration < 60);
+    assert.equal(state.width, 1920);
+    assert.equal(state.height, 1200);
+    assert.ok(requests.length > 0 && requests.every((url) => url.endsWith('/media/workbench-v3-study.mp4')));
+  } finally {
+    await page.close();
+  }
+});
+
+test('study hover and label selection do not change the reading', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  try {
+    await page.goto(`${origin}/study/`);
+    const plot = page.locator('#plot');
+    await plot.scrollIntoViewIfNeeded();
+    const initial = await page.locator('#scrub-out').textContent();
+    const label = page.locator('#plot .scope-label');
+    const labelBox = await label.boundingBox();
+    await page.mouse.move(labelBox.x + 1, labelBox.y + labelBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(labelBox.x + labelBox.width - 1, labelBox.y + labelBox.height / 2, { steps: 8 });
+    await page.mouse.up();
+    const selected = await page.evaluate(() => window.getSelection().toString());
+    assert.ok(selected.length > 0);
+    assert.equal(await page.locator('#scrub-out').textContent(), initial);
+    const box = await plot.boundingBox();
+    await page.mouse.move(box.x + box.width * .25, box.y + box.height * .5);
+    await page.mouse.move(box.x + box.width * .75, box.y + box.height * .5);
+    assert.equal(await page.locator('#scrub-out').textContent(), initial);
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), selected);
+    await label.click();
+    assert.equal(await page.locator('#scrub-out').textContent(), initial);
+  } finally {
+    await page.close();
+  }
+});
+
+test('study drag reads directly and keyboard movement eases only the visual marker', async () => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
+  try {
+    await page.goto(`${origin}/study/`);
+    const plot = page.locator('#plot');
+    await plot.scrollIntoViewIfNeeded();
+    const initial = await page.locator('#scrub-out').textContent();
+    const box = await plot.boundingBox();
+    await page.mouse.move(box.x + box.width * .3, box.y + box.height * .4);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .6, box.y + box.height * .4, { steps: 4 });
+    assert.notEqual(await page.locator('#scrub-out').textContent(), initial);
+    assert.equal(await plot.evaluate((element) => element.getAnimations({ subtree: true }).length), 0);
+    await page.mouse.up();
+    const before = await page.locator('#scrub').inputValue();
+    await page.locator('#scrub').focus();
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(Number(await page.locator('#scrub').inputValue()), Number(before) - 1);
+    const animations = await plot.evaluate((element) =>
+      element.getAnimations({ subtree: true }).map((animation) => animation.effect.getTiming()));
+    assert.equal(animations.length, 1);
+    assert.ok(animations[0].duration > 0);
+    assert.notEqual(animations[0].easing, 'linear');
+  } finally {
+    await page.close();
+  }
+});
+
+test('study reduced motion does not animate coordinate changes', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  try {
+    await page.goto(`${origin}/study/`);
+    await page.locator('#scrub').focus();
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await page.locator('#plot').evaluate((element) => element.getAnimations({ subtree: true }).length), 0);
+  } finally {
+    await page.close();
+  }
+});
 
 test('timeline instant markers exclude a nearby distinct tick', () => {
   const instantT = 1;

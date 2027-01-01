@@ -2,6 +2,7 @@
 // the page script only moves between readings that are already here.
 import { packages, scenes, series, sheets, tree } from '../content/study.mjs';
 import { code, esc } from '../lib/render.mjs';
+import { earlierStudies, latestStudy } from '../lib/studies.mjs';
 
 // Scene text: `code` in backticks is set as notation.
 const prose = (s) => esc(s).replace(/`([^`]+)`/g, '<code class="nt">$1</code>');
@@ -83,11 +84,17 @@ export default function studyPage(c) {
   const pkgs = packages.map((p) => `<li><h3 class="no-anchor">${esc(p.name)}</h3><p>${esc(p.what)}</p><p class="could">Could be: ${esc(p.could)}</p></li>`).join('\n');
   const body = `<div class="study">
 <header class="study-intro">
-<p class="kicker">Concept study · not a released application</p>
-<h1>The workbench, one sheet at a time</h1>
-<p class="lede">Seven short scenes for the planned ISN workbench. The sheets are real ISN, and every reading on this page was produced by the reference reader at <code class="nt">${esc(data.rev)}</code> when the site was built. The workbench around them is a concept.</p>
-<p class="intro-links"><a href="#memo">Read the design memo</a> <a href="${base}roadmap/#workbench">Workbench on the roadmap</a></p>
+<p class="kicker">Design studies · not a released application</p>
+<h1>The ISN workbench, in motion</h1>
+<p class="lede">The latest direction first, followed by earlier explorations. These are studies of the intended interface, not finished software.</p>
+<p class="intro-links"><a href="#latest-study">Watch V3</a> <a href="#earlier-studies">Earlier studies</a> <a href="${base}roadmap/#workbench">Workbench on the roadmap</a></p>
 </header>
+${latestStudy(base)}
+${earlierStudies(base)}
+<section class="earlier-interactive" id="earlier-interactive" aria-labelledby="earlier-interactive-title">
+<h2 id="earlier-interactive-title">Earlier interactive concept</h2>
+<p>This reader-backed study explores the architecture, not the latest visual direction. Its seven scenes retain real ISN sheets: every reading below was produced by the reference reader at <code class="nt">${esc(data.rev)}</code> when the site was built.</p>
+<p><a href="#memo">Read its design memo</a></p>
 <nav class="scenes" aria-label="Scenes"><ol>
 ${nav}
 </ol></nav>
@@ -139,12 +146,13 @@ ${pkgs}
 <ol id="trail-list"></ol>
 </section>
 ${memo.replaceAll('{{base}}', base)}
+</section>
 </div>
 <script type="application/json" id="study-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
   return {
     path: '/study/',
-    title: 'Workbench concept study',
-    description: 'A concept study of the planned ISN workbench: seven scenes on real ISN sheets, every reading from the reference reader.',
+    title: 'Workbench design studies',
+    description: 'The latest V3 ISN workbench motion study, with descriptions and archived Instrument, Orbit, Notation and interactive explorations.',
     noindex: true,
     og: 'roadmap',
     extra: 'study',

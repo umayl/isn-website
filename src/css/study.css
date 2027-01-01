@@ -69,6 +69,7 @@
 .plot { padding: .5rem var(--panel-pad) 0; }
 .plot svg { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: pan-y; }
 .plot text { font: 400 12px var(--font-notation); font-variant-ligatures: none; }
+.plot text { cursor: text; }
 .plot .row-name { fill: var(--ink-2); font-size: 13px; }
 .plot .tick-label { fill: var(--ink-3); }
 .plot .axis { stroke: var(--ink-3); stroke-width: 1; }
@@ -86,6 +87,10 @@
 .plot .scope-label { fill: var(--meaning-current-ink); }
 .plot .cursor { stroke: var(--meaning-current); stroke-width: 1.5; }
 .plot .cursor-dot { fill: var(--meaning-current); stroke: var(--surface-raised); stroke-width: 2; }
+.scene-tab, .env-tree button, .trail button { transition: color var(--motion-fade) var(--motion-ease), background-color var(--motion-fade) var(--motion-ease), border-color var(--motion-fade) var(--motion-ease); }
+@media (prefers-reduced-motion: reduce) {
+  .scene-tab, .env-tree button, .trail button { transition: none; }
+}
 
 .study-scrub { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem var(--panel-pad) .75rem; font-size: .875rem; color: var(--ink-2); }
 .study-scrub input { flex: 1; min-width: 0; min-height: 32px; margin: 0; accent-color: var(--meaning-current); }

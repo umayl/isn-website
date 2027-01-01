@@ -235,11 +235,21 @@ function start(data) {
     svg.append(el('circle', { class: 'hub', cx, cy, r: 3 }));
   }
 
-  function renderPlot() {
+  let plotKey = '';
+  function renderPlot(ease = false) {
     const s = scene();
     if (s.panel) return;
     const sr = series();
     const svg = $('plot');
+    const key = `${seriesId()}:${state.view}`;
+    const oldDot = ease && key === plotKey ? svg.querySelector('.cursor-dot') : null;
+    let previous = null;
+    if (oldDot) {
+      const box = oldDot.getBoundingClientRect();
+      const matrix = svg.getScreenCTM();
+      if (matrix) previous = new DOMPoint(box.left + box.width / 2, box.top + box.height / 2).matrixTransform(matrix.inverse());
+    }
+    plotKey = key;
     W = Math.round(Math.min(640, Math.max(320, svg.getBoundingClientRect().width || 640)));
     L = W < 480 ? 64 : 92;
     svg.replaceChildren();
@@ -255,6 +265,19 @@ function start(data) {
     if (flat) return;
     if (canOrbit && state.view === 'orbit') orbit(svg, sr);
     else lanes(svg, sr);
+    const dot = svg.querySelector('.cursor-dot');
+    if (previous && dot && !reduced.matches) {
+      const dx = previous.x - Number(dot.getAttribute('cx'));
+      const dy = previous.y - Number(dot.getAttribute('cy'));
+      const style = getComputedStyle(document.documentElement);
+      dot.animate([
+        { transform: `translate(${dx}px, ${dy}px)` },
+        { transform: 'translate(0, 0)' },
+      ], {
+        duration: parseFloat(style.getPropertyValue('--motion-fade')) || 180,
+        easing: style.getPropertyValue('--motion-ease').trim() || 'ease-out',
+      });
+    }
     const scrub = $('scrub');
     scrub.max = String(sr.t.length - 1);
     scrub.value = String(state.i);
@@ -377,13 +400,13 @@ function start(data) {
     return `Read ${q} ${text.startsWith('≈') ? text : `= ${text}`}`;
   }
 
-  function setIndex(i) {
+  function setIndex(i, ease = false) {
     const sr = series();
     i = Math.max(0, Math.min(sr.t.length - 1, i));
     if (i === state.i) return false;
     state.i = i;
     renderSheet();
-    renderPlot();
+    renderPlot(ease);
     renderReading();
     renderPreview();
     return true;
@@ -391,7 +414,12 @@ function start(data) {
 
   // ——— Input: range input for keyboard, the plot for pointer and touch.
   let moved = false;
-  $('scrub').addEventListener('input', (e) => { if (setIndex(Number(e.target.value))) moved = true; });
+  let rangePressed = false;
+  $('scrub').addEventListener('pointerdown', () => { rangePressed = true; });
+  for (const type of ['pointerup', 'pointercancel', 'blur']) {
+    $('scrub').addEventListener(type, () => { rangePressed = false; });
+  }
+  $('scrub').addEventListener('input', (e) => { if (setIndex(Number(e.target.value), !rangePressed)) moved = true; });
   $('scrub').addEventListener('change', () => { if (moved) record(readEntry(), { read: true }); moved = false; });
 
   const svg = $('plot');
@@ -402,26 +430,36 @@ function start(data) {
     const py = ((ev.clientY - box.top) / box.height) * vb.height;
     return nearest(series().t, geometry.t(px, py));
   };
-  let dragging = false;
+  let drag = null;
   svg.addEventListener('pointerdown', (ev) => {
-    if (!geometry) return;
-    dragging = true;
+    if (!geometry || ev.button !== 0 || !ev.isPrimary || ev.target.closest('text')) return;
+    drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, live: ev.pointerType !== 'touch' };
+    if (!drag.live) return;
     svg.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
     if (setIndex(toIndex(ev))) moved = true;
   });
   svg.addEventListener('pointermove', (ev) => {
-    if (!geometry) return;
-    // A mouse reads wherever it hovers; touch and pen read while pressed.
-    if (dragging || ev.pointerType === 'mouse') { if (setIndex(toIndex(ev))) moved = true; }
+    if (!geometry || !drag || ev.pointerId !== drag.id) return;
+    if (!drag.live) {
+      const dx = Math.abs(ev.clientX - drag.x), dy = Math.abs(ev.clientY - drag.y);
+      if (dy > 8 && dy > dx) { drag = null; return; }
+      if (dx <= 6 || dx <= dy) return;
+      drag.live = true;
+      svg.setPointerCapture(ev.pointerId);
+    }
+    if (setIndex(toIndex(ev))) moved = true;
   });
-  const release = () => {
-    if (dragging && moved) record(readEntry(), { read: true });
-    if (dragging) moved = false;
-    dragging = false;
+  const release = (ev) => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    if (!drag.live && ev.type === 'pointerup' && setIndex(toIndex(ev), true)) moved = true;
+    if (moved) record(readEntry(), { read: true });
+    moved = false;
+    drag = null;
+    if (svg.hasPointerCapture(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
   };
   svg.addEventListener('pointerup', release);
   svg.addEventListener('pointercancel', release);
-  svg.addEventListener('pointerleave', () => { if (!dragging && moved) { record(readEntry(), { read: true }); moved = false; } });
 
   $('view-pick').addEventListener('change', (e) => {
     state.view = e.target.value;
