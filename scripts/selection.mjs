@@ -136,14 +136,14 @@ try {
     await dragText(page, '.instrument .readout dt', false);
     await page.goto(origin + '/roadmap/');
     await dragText(page, '.tier-blocks .blk', false);
-    const address = await page.locator('.address a').innerText();
+    const address = await page.locator('.address a').first().innerText();
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: { writeText: async (text) => { window.copiedAddress = text; } },
       });
     });
-    await page.locator('.address .copy').click();
+    await page.locator('.address .copy').first().click();
     assert.equal(await page.evaluate(() => window.copiedAddress), address, 'contact address remains copyable');
     await page.goto(origin + '/');
     await page.locator('.hero-actions .button').click();

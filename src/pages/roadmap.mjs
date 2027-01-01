@@ -123,7 +123,7 @@ const supportItems = () => {
 <div class="contact">
 <h3 id="get-in-touch">${rich(contact.label)}</h3>
 <p>${rich(contact.text)}</p>
-<div class="address"><a href="${esc(`mailto:${contact.email}`)}">${esc(contact.email)}</a><button type="button" class="copy" data-copy="${esc(contact.email)}" aria-live="polite" hidden>Copy address</button></div>
+${contact.emails.map((e) => `<div class="address"><span>${esc(e.label)}:</span> <a href="${esc(`mailto:${e.email}`)}">${esc(e.email)}</a><button type="button" class="copy" data-copy="${esc(e.email)}" aria-live="polite" hidden>Copy address</button></div>`).join('\n')}
 </div>
 ${support.sponsorUrl ? `<p class="sponsor"><a href="${esc(support.sponsorUrl)}">Sponsor the work</a></p>` : ''}
 <h3>Other ways to help</h3>

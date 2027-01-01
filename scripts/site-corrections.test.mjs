@@ -203,7 +203,9 @@ test('roadmap groups status without repeated item labels and keeps evidence acce
   assert.match(body, /id="now-lean"[\s\S]*?Published Lean 4 proofs/);
   assert.doesNotMatch(body, /Next: local and unmerged/);
   assert.equal(evidenceTests, 'https://github.com/isn-lang/isn');
-  assert.equal((body.match(/href="mailto:oladapo\.oye@proton\.me"/g) ?? []).length, 1);
+  assert.equal((body.match(/href="mailto:contact@isn-lang\.org"/g) ?? []).length, 1);
+  assert.equal((body.match(/href="mailto:grants@isn-lang\.org"/g) ?? []).length, 1);
+  assert.doesNotMatch(body, /proton\.me/);
 });
 
 test('workbench studies are labeled as older mockups and use the site base', () => {

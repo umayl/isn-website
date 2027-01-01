@@ -108,10 +108,11 @@ ${anchored(body)}
 </ul>
 <ul class="footer-site" aria-label="This site">
 <li><a href="${base}changelog/"${current('changelog/')}>Changelog</a></li>
-<li><a href="${base}roadmap/#${esc(support.footerLine.anchor)}">Support / contact</a></li>
+<li><a href="${base}roadmap/#${esc(support.footerLine.anchor)}">Support the work</a></li>
 <li>Code and text under the MIT licence</li>
 </ul>
-<ul class="footer-social" aria-label="Community">
+<ul class="footer-social" aria-label="Contact and community">
+${support.contact.emails.map((e) => `<li><a href="mailto:${esc(e.email)}">${esc(e.label)}: ${esc(e.email)}</a></li>`).join('')}
 <li><a href="https://x.com/isn_lang">X<span class="ext" aria-hidden="true">↗</span></a></li>
 <li><a href="https://www.reddit.com/r/isn_lang/">r/isn_lang<span class="ext" aria-hidden="true">↗</span><span class="vh"> (Reddit)</span></a></li>
 <li><a href="https://www.reddit.com/user/isn_lang/">u/isn_lang<span class="ext" aria-hidden="true">↗</span><span class="vh"> (Reddit)</span></a></li>

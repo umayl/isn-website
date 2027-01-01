@@ -544,7 +544,7 @@ export const principles = [
 
 // 10. Support. `sponsorUrl` stays null until a GitHub Sponsors or Open
 // Collective page exists; the page renders nothing for it while it is null.
-// `contact` is the one address on the site, used only in this chapter.
+// `contact.emails` are the site's only addresses, shown here and in the footer.
 export const support = {
   id: 'support',
   sponsorUrl: null,
@@ -554,10 +554,11 @@ export const support = {
   ],
   contact: {
     label: 'Get in touch',
-    text: 'For grants and funding, research collaboration or any research inquiry, write directly.',
-    email: 'oladapo.oye@proton.me',
-    subjectPrefix: 'ISN \u2014 ',
-    topics: ['Grants & funding', 'Research collaboration', 'Research inquiries'],
+    text: 'For grants and funding, write to the grants address; for research collaboration or any other inquiry, write to the contact address.',
+    emails: [
+      { label: 'Contact', email: 'contact@isn-lang.org' },
+      { label: 'Grants', email: 'grants@isn-lang.org' },
+    ],
   },
   ways: [
     { title: 'Star or watch the repository', text: 'Stars and watchers are public, and show anyone reviewing the project that people follow it.', href: 'https://github.com/isn-lang/isn', label: 'github.com/isn-lang/isn' },
@@ -569,8 +570,6 @@ export const support = {
   footerLine: { text: 'ISN is independent and unfunded. Support the work.', page: 'roadmap/', anchor: 'support' },
 };
 
-// A mailto link for one topic, with the subject filled in.
-export const mailto = (topic) => `mailto:${support.contact.email}?subject=${encodeURIComponent(support.contact.subjectPrefix + topic)}`;
 
 // The page, in order. `render` names the data each chapter draws.
 export const chapters = [
