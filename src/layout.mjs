@@ -37,7 +37,8 @@ function anchored(body) {
   });
 }
 
-export function shell({ base, path, title, description, body, assets, spec, og = null }) {
+export function shell({ base, path, title, description, body, assets, spec, og = null, extra = null }) {
+  const own = extra ? assets.extra?.[extra] : null;
   const here = path.replace(/^\//, '');
   const current = (href) => (here === href || (href === 'ecosystem/' && ['visn/', 'library/'].includes(here)) ? ' aria-current="page"' : '');
   const fullTitle = title ? `${title} · ISN` : 'ISN: Interval-Scoped Notation';
@@ -78,7 +79,7 @@ ${canonical ? `<link rel="canonical" href="${canonical}">\n<meta property="og:ur
 <meta name="twitter:card" content="summary_large_image">
 ${notation ? `<link rel="preload" href="${base}${assets.font}" as="font" type="font/woff2" crossorigin>\n` : ''}<link rel="stylesheet" href="${base}${assets.css}">
 <script type="module" src="${base}${assets.js}"></script>
-</head>
+${own ? `<link rel="stylesheet" href="${base}${own.css}">\n<script type="module" src="${base}${own.js}"></script>\n` : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">

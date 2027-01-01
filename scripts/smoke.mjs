@@ -215,7 +215,6 @@ try {
     });
     page.on('response', (r) => { if (r.status() >= 400 && r.request().resourceType() !== 'document') errors.push(`${r.url()} answered ${r.status()}`); });
     const res = await page.goto(origin + path, { waitUntil: 'networkidle' });
-    if (path.endsWith('/study/')) { if (res.status() !== 200) problems.push(path + ': status ' + res.status()); continue; }
     const want = MISSING.includes(path) ? 404 : 200;
     if (res.status() !== want) problems.push(`${path}: status ${res.status()}, expected ${want}`);
     if (!(await page.locator('h1').count())) problems.push(`${path}: no h1`);
@@ -253,6 +252,18 @@ try {
       }), FACE.family);
       if (!face.loaded) problems.push(`${path}: the notation face did not load`);
       if (!face.used) problems.push(`${path}: code is not set in the notation face`);
+    }
+
+    if (path === '/study/') {
+      const first = await page.locator('#reading').innerText();
+      for (const want of ['0.30625', 'line 7', 'bounce(2ₜ, 2.45, 2.25ₜ)', '[2ₜ ⇒ 2.5ₜ]']) {
+        if (!first.includes(want)) problems.push(`/study/: the first reading does not show ${want}`);
+      }
+      await page.locator('#next').click();
+      if (!(await page.locator('#reading').innerText()).includes('no value')) problems.push('/study/: scene 2 does not show the gap in seen');
+      await page.locator('#fork').click();
+      if (!(await page.locator('.study-sheet[data-sheet="ballFork"]').isVisible())) problems.push('/study/: the fork did not open the edited sheet');
+      if (await page.locator('#trail-list li').count() < 3) problems.push('/study/: the trail did not record the visitor’s steps');
     }
 
     if (path === '/ecosystem/') {

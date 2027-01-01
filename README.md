@@ -15,6 +15,7 @@ The source of isn-lang.org, the website for [ISN](https://github.com/umayl/isn) 
 - `/library/`: community `.isn` files discovered in public repositories tagged `visn-view`;
 - `/roadmap/`: what is built and tested now, what comes next, and the horizon, from [`src/content/roadmap.mjs`](src/content/roadmap.mjs) and [`src/content/status.mjs`](src/content/status.mjs);
 - `/changelog/`: what changed in each project, newest first, from [`src/content/changelog.mjs`](src/content/changelog.mjs);
+- `/study/`: a concept study of the planned workbench, not listed in the sitemap. Its sheets are in [`src/content/study.mjs`](src/content/study.mjs); every reading it shows is read by the build (`src/lib/study.mjs`) and [`src/js/study.js`](src/js/study.js) only moves between them;
 - `404.html`: the page served, with status 404, for any path that has no file.
 
 The pages are the modules in [`src/pages/`](src/pages/), listed in `PAGES` in `build.mjs`.
@@ -70,6 +71,7 @@ The deployment workflow rebuilds the index daily, on manual dispatch on `main`, 
 `npm run build` exits with an error, and lists the problems, if any of these fails:
 
 - every sample in [`src/content/examples.mjs`](src/content/examples.mjs) is read by the reader. A valid sample must report no error, and an error sample must report exactly the errors it lists;
+- every reading of every concept-study sheet in [`src/content/study.mjs`](src/content/study.mjs) must report no error; `npm run test:unit` also runs `isn check` on each of those sheets (`scripts/study-snippets.test.mjs`);
 - every reading the copy quotes must match the reader's at that coordinate, and so must the source line of each value, where the copy names one;
 - where a reading is a block, the values shown for its keys must, put back together, give the reader's display of the whole block;
 - samples shown as equivalent must read the same at every coordinate of the slider;

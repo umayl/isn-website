@@ -68,7 +68,7 @@ for (const mobile of [false, true]) {
       const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' });
       const page = await context.newPage();
       try {
-        for (const path of ['/', '/learn/', '/install/', '/ecosystem/', '/visn/', '/roadmap/', '/changelog/', '/404.html']) {
+        for (const path of ['/', '/learn/', '/install/', '/ecosystem/', '/visn/', '/roadmap/', '/changelog/', '/study/', '/404.html']) {
           await page.goto(`${origin}${path}`);
           await page.evaluate(() => document.fonts.ready);
           const check = async (state) => {

@@ -179,8 +179,8 @@ ${study('a', 'A · Instrument')}
 ${study('b', 'B · Orbit')}
 ${study('c', 'C · Notation')}
 <figure class="workbench-study">
-<figcaption><strong>D · Interactive v2 Concept Study</strong> &mdash; <a href="${esc(c.base)}study/" target="_blank" rel="noopener">Open full screen &nearr;</a></figcaption>
-<p>A barebones, self-contained interactive study exploring the unified <code>.isn</code>/<code>.visn</code> sheet, view dropdown and catalog, hooked 3D domain previews, and the full architecture thesis. <a href="${esc(c.base)}study/" target="_blank" rel="noopener">Open the interactive study &nearr;</a></p></figure>
+<figcaption><strong>D · Workbench concept study</strong> &mdash; <a href="${esc(c.base)}study/">Open the study</a></figcaption>
+<p>Seven short scenes on real ISN sheets: provenance, visible gaps, forks in a trail, views, package previews, a self-hosted settings cascade and where the project could be paid for. Every reading in it comes from the reference reader; the workbench around them is a concept.</p></figure>
 <p class="source">Specification and plan: ${workbench.spec.map(ref).join(', ')}.</p>`;
 };
 

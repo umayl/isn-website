@@ -21,6 +21,7 @@ import { communityLibrary } from './src/lib/community.mjs';
 import { createHighlighter } from './src/lib/highlight.mjs';
 import { analyse, fmtNumber } from './src/lib/isn.mjs';
 import { createReader } from './src/lib/reader.mjs';
+import { readStudy } from './src/lib/study.mjs';
 import { tokensCss } from './src/lib/tokens.mjs';
 import { verify } from './src/lib/verify.mjs';
 import ecosystem from './src/pages/ecosystem.mjs';
@@ -31,11 +32,12 @@ import learn from './src/pages/learn.mjs';
 import library from './src/pages/library.mjs';
 import notFound from './src/pages/notfound.mjs';
 import roadmap from './src/pages/roadmap.mjs';
+import study from './src/pages/study.mjs';
 import visn from './src/pages/visn.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, 'dist');
-const PAGES = [home, learn, install, ecosystem, visn, library, roadmap, changelog, notFound];
+const PAGES = [home, learn, install, ecosystem, visn, library, roadmap, changelog, study, notFound];
 
 const started = Date.now();
 const log = (s) => console.log(s);
@@ -110,13 +112,16 @@ await Promise.all(Object.entries(v).filter(([, ex]) => ex.axis && !ex.sameAs).ma
 // The request and answer shown under Install, read now so they cannot drift.
 const jsonRequest = { source: v.signal.source, query: v.signal.query, at: '3' };
 const jsonResponse = await reader.read(jsonRequest);
+// The concept study at /study/: every reading it shows, read now.
+const studyRead = await readStudy(reader);
 reader.save();
+if (studyRead.problems.length) stop('Concept study sheets the reader refuses', studyRead.problems);
 
 const hl = await createHighlighter();
 if (hl.provisional) log('grammar/isn.tmLanguage.json is missing: samples are not highlighted (npm run sync-grammar).');
 
 const ctx = {
-  hl, v, a, base, rev,
+  hl, v, a, base, rev, study: studyRead,
   community: communityLibrary(JSON.parse(readFileSync(join(ROOT, 'static', 'community-index.json'), 'utf8'))),
   fmt: fmtNumber,
   spec: `${GITHUB}/isn`,
@@ -153,7 +158,10 @@ const css = [
   optional('src/css/motion.css'),
 ].join('\n');
 const js = [readFileSync(join(ROOT, 'src/js/site.js'), 'utf8'), optional('src/js/motion.js')].join('\n');
-const assets = { font: `assets/${faces[0].filename}`, css: `assets/${named('site.css', css)}`, js: `assets/${named('site.js', js)}` };
+// The concept study's own stylesheet and script, loaded on /study/ only.
+const studyCss = readFileSync(join(ROOT, 'src/css/study.css'), 'utf8');
+const studyJs = readFileSync(join(ROOT, 'src/js/study.js'), 'utf8');
+const assets = { extra: { study: { css: `assets/${named('study.css', studyCss)}`, js: `assets/${named('study.js', studyJs)}` } }, font: `assets/${faces[0].filename}`, css: `assets/${named('site.css', css)}`, js: `assets/${named('site.js', js)}` };
 
 // 4. Write the site.
 rmSync(DIST, { recursive: true, force: true });
@@ -169,6 +177,8 @@ for (const face of faces) {
 }
 write(assets.css, css);
 write(assets.js, js);
+write(assets.extra.study.css, studyCss);
+write(assets.extra.study.js, studyJs);
 for (const [file, bytes] of ctx.community.assets) write(file, bytes);
 
 // Favicons and social cards, copied as they are.

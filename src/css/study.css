@@ -1,0 +1,165 @@
+/* The concept study (/study/). Built on the site's tokens and type: light
+   ground, raised hairline panels, the current-accent wash for what a reading
+   used, the gap colour only for gaps. No gradients, no translucency. */
+
+.study { --panel-pad: clamp(.875rem, 1.6vw, 1.25rem); padding-top: clamp(1.5rem, 4vw, 3rem); }
+.study h1 { font-size: clamp(2.5rem, 5.4vw, 4.5rem); max-width: 11em; }
+.study .lede { max-width: 38em; }
+.intro-links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+
+/* Tags: the site's badge. A solid edge for what exists, dashed for concept. */
+.study .tag { display: inline-block; padding: .1em .45em; border: 1px solid var(--ink-4); border-radius: var(--radius-card); font: 400 .6875rem/1.3 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; vertical-align: .1em; }
+.study .tag-concept { border-style: dashed; border-color: var(--ink-3); }
+.study .tag-fork { border-color: var(--meaning-current); color: var(--meaning-current-ink); text-transform: none; letter-spacing: 0; font-family: var(--font-notation); font-size: .75rem; }
+
+/* ——— Scene list: numbered, square, one row on wide screens. */
+.scenes { margin: clamp(2rem, 4vw, 3rem) 0 0; }
+.scenes ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink-5); }
+.scenes li { margin: 0; max-width: none; box-shadow: inset -1px -1px 0 var(--ink-5); }
+.scenes li + li { margin: 0; }
+.scene-tab { display: flex; align-items: flex-start; gap: .5rem; width: 100%; height: 100%; min-height: 44px; margin: 0; padding: .7rem .75rem .8rem; border: 0; border-top: 2px solid transparent; border-radius: 0; background: var(--surface-ground); color: var(--ink-2); font: 400 .875rem/1.3 var(--font-ui); text-align: left; cursor: pointer; }
+.scene-tab:hover { color: var(--ink-1); background: var(--surface-raised); }
+.scene-tab[aria-current="step"] { border-top-color: var(--meaning-current); background: var(--surface-raised); color: var(--ink-1); }
+.scene-no { flex: none; font: 400 .8125rem/1.5 var(--font-notation); color: var(--ink-3); }
+.scene-tab[aria-current="step"] .scene-no { color: var(--meaning-current-ink); }
+
+/* ——— Scene text. */
+.scene { padding-top: clamp(1.5rem, 3vw, 2.25rem); }
+.scene-text h2 { font-size: clamp(1.75rem, 3.2vw, 2.625rem); max-width: 18em; }
+.scene-text > p { font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); color: var(--ink-2); max-width: 40em; }
+.study-status { display: grid; gap: .35rem; margin: 0 0 1.75rem; font-size: .9375rem; }
+.study-status div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1rem; }
+.study-status dt { font: 400 .6875rem/2 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.study-status dd { margin: 0; color: var(--ink-2); }
+.study-status div:last-child dt::before { content: ""; display: inline-block; width: .75em; margin-inline-end: .35em; border-top: 1px dashed var(--ink-3); vertical-align: .3em; }
+
+/* ——— Environment tree: the path header, opened in place. */
+.env { margin: 0 0 1rem; }
+.env summary { display: flex; align-items: center; gap: .5rem; min-height: 40px; width: fit-content; color: var(--ink-2); font-size: .9375rem; }
+.env summary .nt { color: var(--ink-1); font-size: .875rem; }
+.env-tree { list-style: none; margin: .25rem 0 0; padding: .5rem var(--panel-pad); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--ink-5); display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem 1.5rem; }
+.env-tree li { margin: 0; }
+.env-tree ul { list-style: none; margin: 0; padding: 0 0 0 1rem; border-inline-start: 1px solid var(--ink-5); }
+.env-folder { font: 400 .875rem/2 var(--font-notation); color: var(--ink-2); }
+.env-note { font-size: .75rem; color: var(--ink-3); }
+.env-tree button { display: block; width: 100%; min-height: 36px; margin: 0; padding: 0 .5rem; border: 0; border-radius: 0; background: none; color: var(--ink-1); font: 400 .875rem/36px var(--font-notation); text-align: left; cursor: pointer; }
+.env-tree button:hover { background: var(--surface-ground); }
+.env-tree button[aria-current="true"] { background: var(--meaning-current-wash); box-shadow: inset 2px 0 0 var(--meaning-current); }
+@media (pointer: coarse) { .env-tree button { min-height: 44px; line-height: 44px; } }
+
+/* ——— The bench: sheet on the left, view and reading on the right. */
+.bench { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--gutter); align-items: start; }
+@media (max-width: 63.99rem) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.sheets { min-width: 0; }
+.sheet-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin: 0 0 .5rem; font: 400 .875rem/1.4 var(--font-notation); color: var(--ink-3); }
+.sheet-bar strong { font-weight: 500; color: var(--ink-1); }
+.study .code { font-size: .875rem; }
+.study .code .ln.is-path { border-inline-start-color: var(--ink-4); color: var(--ink-1); }
+.study .code .ln.is-changed::after { content: "  ← edited"; color: var(--meaning-current-ink); }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.sheet-actions:not(:has(button:not([hidden]))) { display: none; }
+
+.view-panel { min-width: 0; background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--ink-5); }
+.view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: .6rem var(--panel-pad); border-bottom: 1px solid var(--ink-5); font-size: .9375rem; }
+.view-bar label { color: var(--ink-2); }
+.view-bar select { min-height: 36px; padding: 0 2rem 0 .6rem; border: 1px solid var(--ink-4); border-radius: var(--radius-card); background: var(--surface-raised); color: var(--ink-1); font: 600 .9375rem/1 var(--font-ui); cursor: pointer; }
+.view-bar select:disabled { color: var(--ink-3); cursor: default; }
+.view-note { font-size: .8125rem; color: var(--ink-3); }
+
+.plot { padding: .5rem var(--panel-pad) 0; }
+.plot svg { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: pan-y; }
+.plot text { font: 400 12px var(--font-notation); font-variant-ligatures: none; }
+.plot .row-name { fill: var(--ink-2); font-size: 13px; }
+.plot .tick-label { fill: var(--ink-3); }
+.plot .axis { stroke: var(--ink-3); stroke-width: 1; }
+.plot .tick { stroke: var(--ink-3); stroke-width: 1; }
+.plot .baseline { stroke: var(--ink-5); stroke-width: 1; fill: none; }
+.plot .curve { stroke: var(--ink-1); stroke-width: 1.75; fill: none; stroke-linejoin: round; }
+.plot .run { fill: var(--ink-5); }
+.plot .run-label { fill: var(--ink-1); }
+.plot .gap { fill: var(--surface-raised); stroke: var(--meaning-gap); stroke-width: 1; stroke-dasharray: 4 3; }
+.plot .gap-label { fill: var(--meaning-gap-ink); }
+.plot .run-arc { stroke: var(--ink-5); stroke-width: 8; fill: none; }
+.plot .gap-arc { stroke: var(--meaning-gap); stroke-width: 1.25; stroke-dasharray: 4 3; fill: none; }
+.plot .hub { fill: var(--ink-3); }
+.plot .scope-band { fill: var(--meaning-current-wash); }
+.plot .scope-label { fill: var(--meaning-current-ink); }
+.plot .cursor { stroke: var(--meaning-current); stroke-width: 1.5; }
+.plot .cursor-dot { fill: var(--meaning-current); stroke: var(--surface-raised); stroke-width: 2; }
+
+.study-scrub { display: flex; align-items: center; gap: .75rem; margin: 0; padding: .5rem var(--panel-pad) .75rem; font-size: .875rem; color: var(--ink-2); }
+.study-scrub input { flex: 1; min-width: 0; min-height: 32px; margin: 0; accent-color: var(--meaning-current); }
+@media (pointer: coarse) { .study-scrub input { min-height: 44px; } }
+.study-scrub output { min-width: 7ch; font-size: .875rem; color: var(--ink-1); }
+@media (max-width: 30rem) {
+  .study-scrub { flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
+  .study-scrub input { order: 3; flex-basis: 100%; }
+}
+
+.reading { padding: .75rem var(--panel-pad) 1rem; border-top: 1px solid var(--ink-5); }
+.reading-bar { margin: 0 0 .5rem; font: 400 .6875rem/1.4 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.reading-bar .src { text-transform: none; letter-spacing: 0; font-size: .8125rem; color: var(--ink-3); }
+.reading dl { display: grid; gap: .75rem; margin: 0; }
+.reading .r { display: grid; gap: .15rem; }
+.reading dt code { font-size: .875rem; color: var(--ink-2); }
+.reading dd { margin: 0; }
+.reading .value { font-size: 1.25rem; color: var(--ink-1); }
+.reading .from { font: 400 .8125rem var(--font-notation); color: var(--meaning-current-ink); white-space: nowrap; }
+.reading .why { display: block; margin-top: .2rem; font-size: .875rem; color: var(--ink-2); }
+.reading .why code { font-size: .8125rem; }
+.reading .is-gap .value { font-family: var(--font-ui); font-size: 1.125rem; color: var(--meaning-gap-ink); }
+.entries { border-collapse: collapse; }
+.entries th, .entries td { padding: .15rem 1rem .15rem 0; text-align: left; font-weight: 400; vertical-align: baseline; }
+.entries th code { color: var(--ink-2); font-size: .875rem; white-space: nowrap; }
+.entries .value { font-size: 1.0625rem; overflow-wrap: anywhere; }
+
+.preview { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--ink-5); }
+.preview-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .25rem; font-size: .875rem; color: var(--ink-2); }
+.preview svg { display: block; width: 100%; max-width: 360px; height: auto; }
+.preview .ground { stroke: var(--ink-4); stroke-width: 1; }
+.preview .figure { stroke: var(--ink-1); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.preview .figure.is-idle { stroke: var(--ink-4); }
+.preview .blade { stroke: var(--meaning-current); stroke-width: 3; }
+.preview .hitbox { stroke: var(--meaning-current); stroke-width: 1.25; stroke-dasharray: 3 3; }
+.unfold { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 0; padding: .75rem var(--panel-pad) 1rem; border-top: 1px solid var(--ink-5); }
+.unfold .button:disabled { color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--ink-5); cursor: not-allowed; }
+
+/* ——— Scene 6: a concept listing, not a store. */
+.packages { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--gutter); list-style: none; margin: 0; padding: 0; }
+.packages li { margin: 0; padding: var(--panel-pad); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--ink-5); }
+.packages h3 { margin: 0 0 .4rem; font-size: 1.1875rem; }
+.packages p { margin: 0 0 .5rem; color: var(--ink-2); font-size: .9375rem; }
+.packages .could { margin: 0; font-size: .8125rem; color: var(--ink-3); }
+.note { font-size: .9375rem; color: var(--ink-2); }
+.packages-panel .note { margin-top: 1rem; }
+
+.scene-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; margin-top: 1.5rem; }
+.study .button { border: 0; cursor: pointer; }
+.study .button:disabled { background: transparent; color: var(--ink-4); box-shadow: inset 0 0 0 1px var(--ink-5); cursor: default; }
+
+/* ——— Trail: the visitor's own steps. A fork steps in under its branch line. */
+.trail { margin-top: clamp(2.5rem, 5vw, 4rem); padding-top: 1.5rem; border-top: 1px solid var(--ink-5); }
+.trail h2, .memo h2 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.trail ol { list-style: none; margin: 0; padding: 0; max-width: 40rem; counter-reset: step; }
+.trail li { margin: 0; counter-increment: step; }
+.trail li + li { margin: 0; }
+.trail li.is-fork { margin-inline-start: 1rem; padding-inline-start: 1rem; border-inline-start: 1px solid var(--meaning-current); }
+.trail button { display: flex; gap: .6rem; align-items: baseline; width: 100%; min-height: 40px; margin: 0; padding: .45rem .6rem; border: 0; border-bottom: 1px solid var(--ink-5); border-inline-start: 2px solid transparent; border-radius: 0; background: none; color: var(--ink-2); font: 400 .9375rem/1.4 var(--font-ui); text-align: left; cursor: pointer; }
+.trail button::before { content: counter(step); flex: none; min-width: 2ch; font: 400 .8125rem var(--font-notation); color: var(--ink-3); }
+.trail button:hover { color: var(--ink-1); background: var(--surface-raised); }
+.trail button[aria-current="step"] { border-inline-start-color: var(--meaning-current); background: var(--meaning-current-wash); color: var(--ink-1); }
+.fork-mark { padding: 0 .35em; border: 1px solid var(--meaning-current); border-radius: var(--radius-card); font-size: .75rem; color: var(--meaning-current-ink); }
+
+/* ——— Memo. */
+.memo { margin-top: clamp(3rem, 6vw, 5rem); padding-top: 1.5rem; border-top: 1px solid var(--ink-5); }
+.memo h3 { font-size: 1.1875rem; }
+.memo-lead { font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); color: var(--ink-2); }
+
+@media (max-width: 47.99rem) {
+  .study-status div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .scene-nav .button { flex: 1; }
+}
+@media (forced-colors: active) {
+  .study .code .ln.is-path { outline: 1px dashed Highlight; outline-offset: -1px; }
+  .trail button[aria-current="step"], .scene-tab[aria-current="step"] { outline: 2px solid Highlight; }
+}
