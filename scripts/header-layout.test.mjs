@@ -53,6 +53,12 @@ test('latest study video waits for playback and archived clips remain discoverab
     assert.equal(state.width, 1920);
     assert.equal(state.height, 1200);
     assert.ok(requests.length > 0 && requests.every((url) => url.endsWith('/media/workbench-v3-study.mp4')));
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const videoBox = await film.boundingBox();
+      const sectionBox = await page.locator('#latest-study').boundingBox();
+      assert.equal(Math.round(videoBox.width), Math.round(sectionBox.width));
+    }
   } finally {
     await page.close();
   }
