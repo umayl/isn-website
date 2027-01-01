@@ -96,6 +96,50 @@
 .study-scrub input { flex: 1; min-width: 0; min-height: 32px; margin: 0; accent-color: var(--meaning-current); }
 @media (pointer: coarse) { .study-scrub input { min-height: 44px; } }
 .study-scrub output { min-width: 7ch; font-size: .875rem; color: var(--ink-1); }
+.study-scrub[data-lanes] {
+  --scrub-thumb: 16px;
+  --scrub-hit: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: .25rem;
+}
+.study-scrub[data-lanes] output { grid-area: 1 / 2; text-align: end; }
+.study-scrub[data-lanes] input, .study-scrub[data-lanes]::before, .study-scrub[data-lanes]::after { grid-area: 2 / 1 / 3 / -1; }
+.study-scrub[data-lanes]::before, .study-scrub[data-lanes]::after {
+  content: "";
+  height: 4px;
+  margin-inline: var(--axis-start) var(--axis-end);
+  background: var(--ink-4);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.study-scrub[data-lanes]::after { margin-inline-end: var(--after-cursor); background: var(--meaning-current); }
+.study-scrub[data-lanes] input {
+  z-index: 1;
+  height: var(--scrub-hit);
+  margin-inline: calc(var(--axis-start) - var(--scrub-thumb) / 2) calc(var(--axis-end) - var(--scrub-thumb) / 2);
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.study-scrub[data-lanes] input::-webkit-slider-runnable-track { height: 100%; }
+.study-scrub[data-lanes] input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--scrub-thumb);
+  height: var(--scrub-thumb);
+  margin-top: calc((var(--scrub-hit) - var(--scrub-thumb)) / 2);
+  border-radius: 50%;
+  background: var(--meaning-current);
+}
+.study-scrub[data-lanes] input::-moz-range-thumb {
+  width: var(--scrub-thumb);
+  height: var(--scrub-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--meaning-current);
+}
+@media (pointer: coarse) { .study-scrub[data-lanes] { --scrub-hit: 44px; } }
 @media (max-width: 30rem) {
   .study-scrub { flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; }
   .study-scrub input { order: 3; flex-basis: 100%; }
@@ -165,6 +209,10 @@
   .scene-nav .button { flex: 1; }
 }
 @media (forced-colors: active) {
+  .study-scrub[data-lanes] { --ink-4: ButtonText; --meaning-current: Highlight; }
+  .study-scrub[data-lanes]::before, .study-scrub[data-lanes]::after { forced-color-adjust: none; }
+  .study-scrub[data-lanes] input::-webkit-slider-thumb { forced-color-adjust: none; }
+  .study-scrub[data-lanes] input::-moz-range-thumb { forced-color-adjust: none; }
   .study .code .ln.is-path { outline: 1px dashed Highlight; outline-offset: -1px; }
   .trail button[aria-current="step"], .scene-tab[aria-current="step"] { outline: 2px solid Highlight; }
 }

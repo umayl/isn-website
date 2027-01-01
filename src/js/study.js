@@ -254,17 +254,29 @@ function start(data) {
     L = W < 480 ? 64 : 92;
     svg.replaceChildren();
     const flat = sr.t.length === 1;
+    const scrub = $('scrub');
+    const scrubRow = scrub.closest('.study-scrub');
     $('plot-wrap').hidden = flat;
-    $('scrub').closest('.study-scrub').hidden = flat;
+    scrubRow.hidden = flat;
     const canOrbit = seriesId().startsWith('ball');
+    const inOrbit = canOrbit && state.view === 'orbit';
+    scrubRow.toggleAttribute('data-lanes', !flat && !inOrbit);
     const pick = $('view-pick');
     pick.value = canOrbit ? state.view : 'lanes';
     pick.querySelector('[value="orbit"]').disabled = !canOrbit;
     pick.disabled = flat;
     $('view-note').textContent = flat ? 'This stream reads the same at every t.' : (canOrbit ? '' : 'Orbit draws numeric streams only.');
     if (flat) return;
-    if (canOrbit && state.view === 'orbit') orbit(svg, sr);
-    else lanes(svg, sr);
+    if (inOrbit) orbit(svg, sr);
+    else {
+      lanes(svg, sr);
+      // The SVG and scrub row share horizontal padding. Use its viewBox to
+      // align the range's thumb travel with the axis even when the SVG scales.
+      const percent = (x) => `${100 * x / W}%`;
+      scrubRow.style.setProperty('--axis-start', percent(L));
+      scrubRow.style.setProperty('--axis-end', percent(R));
+      scrubRow.style.setProperty('--after-cursor', percent(W - geometry.x(sr.t[state.i])));
+    }
     const dot = svg.querySelector('.cursor-dot');
     if (previous && dot && !reduced.matches) {
       const dx = previous.x - Number(dot.getAttribute('cx'));
@@ -278,7 +290,6 @@ function start(data) {
         easing: style.getPropertyValue('--motion-ease').trim() || 'ease-out',
       });
     }
-    const scrub = $('scrub');
     scrub.max = String(sr.t.length - 1);
     scrub.value = String(state.i);
     scrub.setAttribute('aria-valuetext', `t = ${fmtT(sr.t[state.i])}`);
@@ -308,7 +319,7 @@ function start(data) {
     const s = scene();
     if (s.panel) return;
     const sr = series();
-    $('reading').innerHTML = `<p class="reading-bar">Reading <span class="src">from the reference reader at <code class="nt">${esc(data.rev)}</code></span></p><dl>${readingRows(sr)}</dl>`;
+    $('reading').innerHTML = `<p class="reading-bar">Reading <span class="src">from the ISN reader</span></p><dl>${readingRows(sr)}</dl>`;
     $('plot-desc').textContent = sr.rows.map((row) => {
       const p = row.points[state.i];
       const q = label(row, sr.t[state.i]);

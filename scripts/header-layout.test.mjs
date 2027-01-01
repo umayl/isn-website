@@ -28,6 +28,45 @@ before(async () => {
 });
 after(async () => { await browser?.close(); await new Promise((ok) => server?.close(ok)); });
 
+test('study Lanes scrubber uses the plotted coordinate on desktop and touch', async () => {
+  for (const width of [1440, 390]) {
+    const touch = width === 390;
+    const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: touch, reducedMotion: touch ? 'reduce' : 'no-preference' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}/study/`);
+      await page.locator('.scene-tab[data-scene="6"]').click();
+      const range = page.getByRole('slider', { name: 'Move along t' });
+      await range.scrollIntoViewIfNeeded();
+      for (let i = 0; i < 4; i++) await range.press('ArrowLeft');
+      assert.equal(await range.getAttribute('aria-valuetext'), 't = 1.8');
+      assert.deepEqual(await page.locator('#reading .value').allTextContents(), ['falling']);
+
+      const position = await range.evaluate((input) => {
+        const svg = document.querySelector('#plot');
+        const screenX = (x) => new DOMPoint(Number(x), 0).matrixTransform(svg.getScreenCTM()).x;
+        const cursor = screenX(svg.querySelector('.cursor').getAttribute('x1'));
+        const axis = svg.querySelector('.axis');
+        const start = screenX(axis.getAttribute('x1')), end = screenX(axis.getAttribute('x2'));
+        const bounds = input.getBoundingClientRect();
+        return { cursor, at2: start + (2.5 / 4.5) * (end - start), y: bounds.top + bounds.height / 2 };
+      });
+      const scrubAt = (x) => touch ? page.touchscreen.tap(x, position.y) : page.mouse.click(x, position.y);
+      await scrubAt(position.cursor);
+      assert.equal(await range.getAttribute('aria-valuetext'), 't = 1.8', `${width}px: clicking below the plotted cursor keeps the same sample`);
+      await scrubAt(position.at2);
+      assert.equal(await page.locator('#scrub-out').textContent(), 't = 2');
+      assert.deepEqual(await page.locator('#reading .value').allTextContents(), ['stopped', 'empty']);
+
+      const label = page.locator('#plot text.row-name').first();
+      const box = await label.boundingBox();
+      await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+      assert.equal(await page.evaluate(() => getSelection().toString()), 'velocity');
+      assert.equal(await range.getAttribute('aria-valuetext'), 't = 2');
+    } finally { await context.close(); }
+  }
+});
+
 test('latest study video waits for playback and archived clips remain discoverable', async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const requests = [];
