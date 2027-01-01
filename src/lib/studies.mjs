@@ -25,7 +25,7 @@ export function latestStudy(base) {
 <li>Reading a model, inspecting its source and changing a parameter.</li>
 <li>Discovering community-made views, themes and packages through one catalog, then trying a contributed view on your own model.</li>
 <li>Changing views through the UI and through an authored <code class="nt">_view</code> binding.</li>
-<li>Editing workspace settings and themes, moving and resizing the source panel.</li>
+<li>Editing workspace settings and themes, moving and resizing the source panel. Across themes, blue marks focus and rust marks exceptions such as a missing value.</li>
 <li>Returning to earlier choices without losing the trail.</li>
 <li>Tracing a modeled factory power overload to two overlapping jobs and comparing the schedules. Editing the axis unit label in either the UI or source changes the display, not the reading.</li>
 </ul></details>
