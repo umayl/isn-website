@@ -232,7 +232,7 @@ ${jumps}
 
 // A whole instrument: the source, the timeline, the reading at the cursor and
 // a native slider over the axis. Every frame was read ahead of time.
-export function instrument(hl, a, ex, { id, rev, caption = null }) {
+export function instrument(hl, a, ex, { id, rev, caption = null, afterReadout = null }) {
   const p = instrumentParts(hl, a, ex, { id, rev });
   return `<figure class="instrument" ${p.attrs}>
 ${p.head}
@@ -242,6 +242,7 @@ ${p.code}
 ${p.timeline}
 ${p.controls}
 ${p.readout}
+${afterReadout ? afterReadout(p.start) : ''}
 </div>
 </div>
 ${p.legend}

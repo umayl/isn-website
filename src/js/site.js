@@ -218,6 +218,10 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
   const scopes = [...fig.querySelectorAll('.scopes .row')];
   const keySegments = [...fig.querySelectorAll('.keys .seg[data-entry]')];
   const play = fig.querySelector('[data-play]');
+  const preview = fig.querySelector('[data-visn-preview]');
+  const previewFrames = preview ? JSON.parse(preview.querySelector('script').textContent) : null;
+  const previewDot = preview?.querySelector('circle');
+  const previewLabel = preview?.querySelector('[data-preview-label]');
   for (const line of lines) {
     line.id = `${fig.id}-line-${line.dataset.line}`;
     line.tabIndex = -1;
@@ -323,6 +327,12 @@ for (const fig of document.querySelectorAll('[data-instrument]')) {
     fig.style.setProperty('--x', String(f.x));
     cursor.textContent = `${f.t}ₜ`;
     for (const el of fig.querySelectorAll('[data-t]')) el.textContent = f.t;
+    if (previewFrames) {
+      const { cy, fill, label } = previewFrames[i];
+      previewDot.setAttribute('cy', String(cy));
+      previewDot.setAttribute('fill', fill);
+      previewLabel.textContent = label;
+    }
     out.querySelector('[data-query]').textContent = f.query;
     out.querySelector('dl').replaceChildren(...f.rows.map((r) => readoutRow(f, r, fig)));
     for (const l of lines) l.classList.toggle('is-won', f.won.includes(Number(l.dataset.line)));

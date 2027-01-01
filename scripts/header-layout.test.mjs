@@ -88,10 +88,10 @@ test('latest study video waits for playback and archived clips remain discoverab
       return { error: video.error?.message, duration: video.duration, width: video.videoWidth, height: video.videoHeight };
     });
     assert.equal(state.error, undefined);
-    assert.ok(state.duration > 0 && state.duration < 60);
+    assert.ok(Math.abs(state.duration - 75) <= 1 / 60);
     assert.equal(state.width, 1920);
     assert.equal(state.height, 1200);
-    assert.ok(requests.length > 0 && requests.every((url) => url.endsWith('/media/workbench-v3-study.mp4')));
+    assert.ok(requests.length > 0 && requests.every((url) => url.endsWith('/media/workbench-v3-revised.mp4')));
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       const videoBox = await film.boundingBox();
@@ -100,6 +100,41 @@ test('latest study video waits for playback and archived clips remain discoverab
     }
   } finally {
     await page.close();
+  }
+});
+
+test('VISN preview follows exact readings without binding the displayed source', async () => {
+  for (const width of [1440, 390]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width === 390, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}/visn/`);
+      const instrument = page.locator('#ball-view');
+      const range = instrument.getByRole('slider');
+      const preview = instrument.locator('[data-visn-preview]');
+      const dot = preview.locator('circle');
+      const label = preview.locator('[data-preview-label]');
+      const impact = async () => {
+        assert.match(await label.textContent(), /t = 2 · y = 8 · impact/);
+        assert.equal(await dot.getAttribute('fill'), 'rgb(255 0 0)');
+        assert.match(await instrument.locator('output').textContent(), /height\(2\)/);
+      };
+      await range.waitFor({ state: 'visible' });
+      await impact();
+      const cy = Number(await dot.getAttribute('cy'));
+      const bounds = await preview.boundingBox();
+      await range.press('ArrowRight');
+      assert.equal(await label.textContent(), 't = 2.25 · y = 7.75');
+      assert.equal(await dot.getAttribute('fill'), 'rgb(153 255 204)');
+      assert.ok(Number(await dot.getAttribute('cy')) > cy);
+      assert.equal((await preview.boundingBox()).height, bounds.height);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.reload();
+      assert.equal(await label.textContent(), 't = 2.25 · y = 7.75');
+      const jump = instrument.getByRole('button', { name: /impact/ });
+      if (width === 390) await jump.tap(); else await jump.click();
+      await impact();
+    } finally { await context.close(); }
   }
 });
 

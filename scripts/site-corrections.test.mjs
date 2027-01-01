@@ -224,7 +224,7 @@ test('workbench pages distinguish the latest film from described archives withou
     assert.match(body, /Archived explorations, not the current design or a specification/);
     assert.match(body, /largely been set aside/);
     assert.match(body, /poster="\/preview\/media\/workbench-v3-study\.webp"/);
-    assert.match(body, /src="\/preview\/media\/workbench-v3-study\.mp4"/);
+    assert.match(body, /src="\/preview\/media\/workbench-v3-revised\.mp4"/);
     for (const direction of ['a', 'b', 'c']) {
       for (const theme of ['dark', 'light']) {
         assert.ok(body.includes(`/preview/media/workbench-${direction}-${theme}.mp4`));

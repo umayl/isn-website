@@ -33,7 +33,7 @@ import library from './src/pages/library.mjs';
 import notFound from './src/pages/notfound.mjs';
 import roadmap from './src/pages/roadmap.mjs';
 import study from './src/pages/study.mjs';
-import visn from './src/pages/visn.mjs';
+import visn, { readBallPreview } from './src/pages/visn.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, 'dist');
@@ -109,6 +109,9 @@ if (wrong.length) stop('Samples that disagree with the reference reader', wrong)
 // 2. Every coordinate on every slider, read ahead of time.
 const a = {};
 await Promise.all(Object.entries(v).filter(([, ex]) => ex.axis && !ex.sameAs).map(async ([id, ex]) => { a[id] = await analyse(reader, ex); }));
+const scenePath = join(ROOT, 'src/content/visn-scene.json');
+const visnScene = existsSync(scenePath) ? JSON.parse(readFileSync(scenePath, 'utf8')) : null;
+const ballPreview = visnScene ? await readBallPreview(reader, visnScene, a.ballView.frames, v.ballView) : null;
 // The request and answer shown under Install, read now so they cannot drift.
 const jsonRequest = { source: v.signal.source, query: v.signal.query, at: '3' };
 const jsonResponse = await reader.read(jsonRequest);
@@ -131,7 +134,7 @@ const ctx = {
   statusTable,
   json: { request: jsonRequest, response: jsonResponse },
   install: `cargo install --locked --git ${GITHUB}/isn --rev ${rev} isn`,
-  visnScene: existsSync(join(ROOT, 'src/content/visn-scene.json')) ? JSON.parse(readFileSync(join(ROOT, 'src/content/visn-scene.json'), 'utf8')) : null,
+  visnScene, ballPreview,
 };
 
 const pages = PAGES.map((page) => page(ctx));

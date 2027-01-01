@@ -669,6 +669,11 @@ main .chapter-nav li { margin: 0; min-width: 0; border-top: 1px solid var(--ink-
   .roadmap .tier-group[data-tier="horizon"] .bracket-label::before { content: "[⇒\00a0"; }
 }
 /* VISN: a scene drawn from `visn scene`. */
+.visn-preview { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; border-top: 1px solid var(--ink-5); padding-top: .5rem; }
+.visn-preview svg { flex: none; }
+.visn-preview div { min-width: 0; overflow-wrap: anywhere; }
+.visn-preview p { margin: 0; }
+.visn-preview p:first-child { color: var(--ink-3); font-size: .8125rem; }
 .scene { margin: 1.5rem 0; padding: 1.25rem; background: var(--surface-raised); border: 1px solid var(--ink-5); }
 .scene svg { display: block; width: 100%; height: auto; }
 

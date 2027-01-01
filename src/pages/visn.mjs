@@ -1,7 +1,50 @@
 import { code, esc, instrument, nt, readingsTable, terminal } from '../lib/render.mjs';
+import { formatValue, queryFor } from '../lib/isn.mjs';
 
 const ext = '<span class="ext" aria-hidden="true">↗</span>';
 const rgb = (f) => `rgb(${Math.round(f.r * 255)} ${Math.round(f.g * 255)} ${Math.round(f.b * 255)})`;
+
+export async function readBallPreview(reader, scene, frames, ex) {
+  const field = (block, name) => block?.type === 'block'
+    ? block.entries.find((e) => e.key === name)?.reading
+    : null;
+  const components = ['r', 'g', 'b'];
+  return Promise.all(frames.map(async (f) => {
+    const { reading, diagnostics } = await reader.read({ source: scene.source, query: queryFor(ex, f.at), at: f.at });
+    const block = reading?.kind === 'value' ? reading.value : null;
+    const mark = field(block, 'mark'), y = field(block, 'y'), fill = field(block, 'fill');
+    const channels = components.map((name) => field(fill?.value, name)?.value?.float);
+    if (diagnostics.some((d) => d.severity === 'error') || mark?.value?.key !== 'dot'
+      || y?.value?.type !== 'number' || !(y.value.float >= 0 && y.value.float <= 10)
+      || channels.some((v) => !(v >= 0 && v <= 1))) {
+      throw new Error(`The VISN preview at ${f.at} did not read a dot, height and sRGB fill.`);
+    }
+    const sample = scene.frames.find((s) => s.at === f.at)?.marks[0];
+    if (sample && (sample.y.key !== y.value.key || sample.y.line !== y.from?.line
+      || sample.fill.line !== fill.from?.line || components.some((c, i) => sample.fill[c] !== channels[i]))) {
+      throw new Error(`The VISN preview at ${f.at} disagrees with the verified scene.`);
+    }
+    const [r, g, b] = channels;
+    const instant = ex.instants[f.t];
+    return {
+      cy: Number((12 + (1 - y.value.float / 10) * 48).toFixed(2)),
+      fill: rgb({ r, g, b }),
+      label: `t = ${f.label} · y = ${formatValue(y.value.key).display}${instant ? ` · ${instant}` : ''}`,
+    };
+  }));
+}
+
+function preview(frames, start) {
+  const f = frames[start];
+  return `<div class="visn-preview" data-visn-preview>
+<svg viewBox="0 0 64 72" width="64" height="72" aria-hidden="true">
+<path d="M32 12V60 M20 60H44" fill="none" stroke="currentColor" opacity=".3"/>
+<circle cx="32" cy="${f.cy}" r="6" fill="${esc(f.fill)}" stroke="currentColor"/>
+</svg>
+<div><p>Preview with height supplied</p><p class="nt" data-preview-label>${esc(f.label)}</p></div>
+<script type="application/json">${JSON.stringify(frames).replace(/</g, '\\u003c')}</script>
+</div>`;
+}
 
 // The scenes `visn scene` wrote for the README's view, one panel per
 // coordinate. The view writes only y, so each dot sits at the centre of x,
@@ -53,7 +96,11 @@ export default function visn(c) {
 <p class="kicker">Read as a stream</p>
 <h2 id="view">A view of the ball</h2>
 <p>The ISN reader reads a view like any other stream. Move <i>t</i>: at the instant of impact, one line overrides ${nt('fill')} and nothing else. Each frame passes the displayed coordinate explicitly as the view's ${nt('timeₜ')} input; it is not an implicit variable inside the value.</p>
-${instrument(hl, a.ballView, v.ballView, { id: 'ball-view', rev: c.rev })}
+${instrument(hl, a.ballView, v.ballView, {
+  id: 'ball-view',
+  rev: c.rev,
+  afterReadout: c.ballPreview ? (start) => preview(c.ballPreview, start) : null,
+})}
 <details>
 <summary>The readings shown, as a table</summary>
 ${readingsTable(v.ballView)}
