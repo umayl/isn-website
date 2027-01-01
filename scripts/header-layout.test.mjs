@@ -315,7 +315,6 @@ for (const width of [320, 360, 375, 390]) {
           ticks,
           controls,
           values,
-          bigTTranslate: getComputedStyle(document.querySelector('.hero .big-t-at')).translate,
         };
       });
       assert.equal(layout.document, width, JSON.stringify(layout));
@@ -359,8 +358,6 @@ for (const width of [320, 360, 375, 390]) {
           rect.left >= value.left - 1 && rect.right <= value.right + 1 &&
           rect.top >= value.top - 3 && rect.bottom <= value.bottom + 3), JSON.stringify(value));
       }
-      assert.match(layout.bigTTranslate, /^0px(?: 0px)?$/);
-
       await page.evaluate(() => {
         const chart = document.querySelector('.hero .chart');
         const event = new Event('selectstart', { bubbles: true, cancelable: true });
@@ -421,12 +418,8 @@ for (const width of [320, 360, 375, 390]) {
       await input.focus();
       await page.keyboard.press('Home');
       assert.match(await input.getAttribute('aria-valuetext'), /t = −1:/);
-      const startTranslate = await page.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
       await page.keyboard.press('End');
       assert.match(await input.getAttribute('aria-valuetext'), /t = 5:/);
-      const endTranslate = await page.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
-      assert.match(startTranslate, /^0px(?: 0px)?$/);
-      assert.equal(endTranslate, startTranslate);
 
       const scrollStart = await page.evaluate(() => scrollY);
       const scrollPoint = await page.evaluate(() => {
@@ -579,44 +572,81 @@ test('tablet and desktop entries are complete and arrows use contextual highligh
       assert.equal(entries.length, 3, JSON.stringify({ width, entries }));
       assert.ok(entries.every((entry) => entry.invalid === 0 && entry.fits && / : \{ .* \}$/.test(entry.text)), JSON.stringify({ width, entries }));
       assert.ok(entries.slice(0, 2).every((entry) => entry.scopes.includes('⇒')), JSON.stringify({ width, entries }));
-      if (width <= 1200) {
-        const alignment = await page.evaluate(() => {
-          const track = document.querySelector('.hero .track').getBoundingClientRect();
-          const axis = document.querySelector('.hero .axis-labels').getBoundingClientRect();
-          return { left: Math.abs(track.left - axis.left), right: Math.abs(track.right - axis.right) };
-        });
-        assert.ok(alignment.left < 1 && alignment.right < 1, JSON.stringify({ width, alignment }));
-      }
+      const alignment = await page.evaluate(() => {
+        const track = document.querySelector('.hero .track').getBoundingClientRect();
+        const axis = document.querySelector('.hero .axis-labels').getBoundingClientRect();
+        return { left: Math.abs(track.left - axis.left), right: Math.abs(track.right - axis.right) };
+      });
+      assert.ok(alignment.left < 1 && alignment.right < 1, JSON.stringify({ width, alignment }));
     }
   } finally { await page.close(); }
 });
 
-test('home coordinate stays still on mobile but keeps its desktop motion', async () => {
-  const mobileContext = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  const mobile = await mobileContext.newPage();
-  try {
-    await mobile.goto(`${origin}/`);
-    const input = mobile.locator('.hero .scrub input');
-    await input.focus();
-    await mobile.keyboard.press('Home');
-    const start = await mobile.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
-    await mobile.keyboard.press('End');
-    const end = await mobile.locator('.hero .big-t-at').evaluate((el) => getComputedStyle(el).translate);
-    assert.match(start, /^0px(?: 0px)?$/);
-    assert.equal(end, start);
-  } finally { await mobileContext.close(); }
+test('home coordinate centers under the cursor or pins at an axis edge without reflow', async () => {
+  for (const [width, scale] of [[1440, 1], [390, 1], [320, 2]]) {
+    const touch = width < 600;
+    const context = await browser.newContext({ viewport: { width, height: 900 }, isMobile: touch, hasTouch: touch, reducedMotion: touch ? 'reduce' : 'no-preference' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${origin}/`);
+      if (scale === 2) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await page.evaluate(() => document.fonts.ready);
+      const input = page.locator('#ball-t');
+      await input.scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.hero .overlay')).transform === 'none');
+      const rects = () => input.evaluate((range) => {
+        const hero = range.closest('.hero');
+        const box = (selector) => hero.querySelector(selector).getBoundingClientRect();
+        const glyph = box('.big-t-at'), axis = box('.overlay'), label = box('.axis-labels [data-tick="2"]'), mark = box('.instant');
+        return {
+          left: glyph.left, right: glyph.right, axisLeft: axis.left, axisRight: axis.right,
+          cursor: box('.cursor').left, tickDelta: label.left + label.width / 2 - (mark.left + mark.width / 2),
+          bandHeight: box('.hero-band').height, scrollWidth: document.documentElement.scrollWidth,
+        };
+      });
+      const impact = await rects();
+      assert.ok(Math.abs(impact.tickDelta) < 1, JSON.stringify(impact));
+      assert.ok(Math.abs((impact.left + impact.right) / 2 - impact.cursor) < 1, JSON.stringify(impact));
+      await input.press('Home');
+      const start = await rects();
+      assert.ok(Math.abs(start.left - start.axisLeft) < 1, JSON.stringify(start));
+      await input.evaluate((range) => {
+        const { frames } = JSON.parse(range.closest('.hero').querySelector('[data-frames]').textContent);
+        range.value = frames.findIndex((f) => f.t === '4.45');
+        range.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      assert.match(await input.getAttribute('aria-valuetext'), /t = 4\.45:/);
+      const nearEnd = await rects();
+      assert.ok(Math.abs(nearEnd.right - nearEnd.axisRight) < 1, JSON.stringify(nearEnd));
+      await input.press('End');
+      const end = await rects();
+      assert.ok(Math.abs(end.right - end.axisRight) < 1, JSON.stringify(end));
+      for (const rect of [start, nearEnd, end]) {
+        assert.ok(rect.left >= rect.axisLeft - 1 && rect.right <= rect.axisRight + 1, JSON.stringify(rect));
+        assert.equal(rect.bandHeight, impact.bandHeight);
+        assert.equal(rect.scrollWidth, width);
+      }
+    } finally { await context.close(); }
+  }
+});
 
-  const desktop = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+test('home install preview uses the normal footer separation once', async () => {
+  const page = await browser.newPage();
   try {
-    await desktop.goto(`${origin}/`);
-    const input = desktop.locator('.hero .scrub input');
-    await input.focus();
-    await desktop.keyboard.press('Home');
-    const start = await desktop.locator('.hero .big-t-at').evaluate((el) => el.getBoundingClientRect().left);
-    await desktop.keyboard.press('End');
-    const end = await desktop.locator('.hero .big-t-at').evaluate((el) => el.getBoundingClientRect().left);
-    assert.ok(end > start + 10, JSON.stringify({ start, end }));
-  } finally { await desktop.close(); }
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}/`);
+      await page.locator('.start').scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.start')).transform === 'none');
+      const gap = await page.evaluate(() => {
+        const section = document.querySelector('.start').getBoundingClientRect();
+        const footer = document.querySelector('.site-footer');
+        return { actual: footer.getBoundingClientRect().top - section.bottom, normal: parseFloat(getComputedStyle(footer).marginTop) };
+      });
+      assert.ok(Math.abs(gap.actual - gap.normal) < 1, JSON.stringify({ width, ...gap }));
+      assert.equal(await page.locator('.start').getByRole('link', { name: 'a prebuilt release' }).getAttribute('href'), 'https://github.com/isn-lang/isn/releases');
+    }
+  } finally { await page.close(); }
 });
 
 for (const [width, textScale] of [[320, 1], [375, 1], [414, 1], [320, 2]]) {
@@ -919,17 +949,39 @@ test('navigation and external links retain spacing and keyboard access', async (
       const nav = [...document.querySelectorAll('.nav > ul > li')].map((e) => e.getBoundingClientRect());
       const spec = document.querySelector('.nav > ul > li:last-child > a');
       const arrow = document.querySelector('.footer-repos a .ext');
+      const rect = (el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+      const [learn, install, ecosystem, roadmap] = [...document.querySelectorAll('.nav > ul > li > a')].map(rect);
+      const chevron = rect(document.querySelector('.menu-toggle'));
+      const target = document.querySelector('.menu-toggle').getBoundingClientRect();
       return {
         overlap: nav.some((r, i) => i && nav[i - 1].right > r.left),
         specRight: spec.getBoundingClientRect().right,
         headerRight: document.querySelector('.header-bar').getBoundingClientRect().right - parseFloat(getComputedStyle(document.querySelector('.header-bar')).paddingRight),
         arrowGap: parseFloat(getComputedStyle(arrow).marginInlineStart),
+        linkGap: install.left - learn.right, ecosystemGap: ecosystem.left - install.right,
+        chevronGap: chevron.left - ecosystem.right, roadmapGap: roadmap.left - chevron.right,
+        toggleWidth: target.width, toggleHeight: target.height,
       };
     });
 
     assert.equal(geometry.overlap, false);
     assert.ok(Math.abs(geometry.specRight - geometry.headerRight) < 1, JSON.stringify(geometry));
     assert.ok(geometry.arrowGap >= 3, JSON.stringify(geometry));
+    assert.ok(geometry.chevronGap > 0 && geometry.chevronGap < geometry.linkGap / 2, JSON.stringify(geometry));
+    assert.ok(Math.abs(geometry.linkGap - geometry.ecosystemGap) < 1, JSON.stringify(geometry));
+    assert.ok(Math.abs(geometry.linkGap - geometry.roadmapGap) < 10, JSON.stringify(geometry));
+    assert.ok(geometry.toggleWidth >= 44 && geometry.toggleHeight >= 44, JSON.stringify(geometry));
+    for (const name of ['X: @isn_lang', 'Reddit subreddit: r/isn_lang', 'Reddit account: u/isn_lang']) {
+      assert.equal(await page.locator('.footer-social').getByRole('link', { name, exact: true }).count(), 1);
+    }
+    const footer = page.locator('.site-footer');
+    assert.match(await footer.getByRole('link', { name: 'Support', exact: true }).getAttribute('href'), /^\/roadmap\/#/);
+    const licence = footer.getByText('Code and text under the MIT licence', { exact: true });
+    assert.equal(await licence.evaluate((el) => el.closest('a, ul') === null), true);
     const toggle = page.getByRole('button', { name: 'More in the ecosystem' });
     await toggle.focus();
     await page.keyboard.press('Enter');

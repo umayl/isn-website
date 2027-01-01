@@ -16,7 +16,7 @@ export default function install(c) {
 <header class="page-head">
 <p class="kicker">Install</p>
 <h1>Install the reader</h1>
-<p class="lede">The reference reader is a Rust library and the command ${nt('isn')}. It is built from source with Cargo; there are no prebuilt binaries yet.</p>
+<p class="lede">The reference reader is a Rust library and the command ${nt('isn')}. Get <a href="https://github.com/isn-lang/isn/releases">a prebuilt release<span class="ext" aria-hidden="true">↗</span></a>, or follow the Cargo steps below to build the revision used by this site.</p>
 </header>
 
 <ol class="install-steps">

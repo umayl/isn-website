@@ -98,7 +98,10 @@ ${anchored(body)}
 <footer class="site-footer">
 <div class="footer-axis" aria-hidden="true"></div>
 <div class="footer-grid">
+<div>
 <p class="footer-name"><strong>ISN</strong>, Interval-Scoped Notation. Written by Oladapo Oyelaja — “umayl”.</p>
+<p class="footer-licence">Code and text under the MIT licence</p>
+</div>
 <ul class="footer-repos" aria-label="Repositories">
 <li><a href="${GITHUB}/isn">${ext('isn-lang/isn')}</a></li>
 <li><a href="${GITHUB}/visn">${ext('isn-lang/visn')}</a></li>
@@ -108,14 +111,13 @@ ${anchored(body)}
 </ul>
 <ul class="footer-site" aria-label="This site">
 <li><a href="${base}changelog/"${current('changelog/')}>Changelog</a></li>
-<li><a href="${base}roadmap/#${esc(support.footerLine.anchor)}">Support the work</a></li>
-<li>Code and text under the MIT licence</li>
+<li><a href="${base}roadmap/#${esc(support.footerLine.anchor)}">Support</a></li>
 </ul>
 <ul class="footer-social" aria-label="Contact and community">
 ${support.contact.emails.map((e) => `<li><a href="mailto:${esc(e.email)}">${esc(e.label)}: ${esc(e.email)}</a></li>`).join('')}
-<li><a href="https://x.com/isn_lang">X<span class="ext" aria-hidden="true">↗</span></a></li>
-<li><a href="https://www.reddit.com/r/isn_lang/">r/isn_lang<span class="ext" aria-hidden="true">↗</span><span class="vh"> (Reddit)</span></a></li>
-<li><a href="https://www.reddit.com/user/isn_lang/">u/isn_lang<span class="ext" aria-hidden="true">↗</span><span class="vh"> (Reddit)</span></a></li>
+<li><a href="https://x.com/isn_lang">X: @isn_lang<span class="ext" aria-hidden="true">↗</span></a></li>
+<li><a href="https://www.reddit.com/r/isn_lang/">Reddit subreddit: r/isn_lang<span class="ext" aria-hidden="true">↗</span></a></li>
+<li><a href="https://www.reddit.com/user/isn_lang/">Reddit account: u/isn_lang<span class="ext" aria-hidden="true">↗</span></a></li>
 </ul>
 </div>
 </footer>

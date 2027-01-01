@@ -216,7 +216,7 @@ ${jumps}
   return {
     start,
     attrs: `id="${id}" data-instrument data-motion="figure" data-example-id="${esc(`${rev.slice(0, 7)}:${ex.file}`)}" style="--x:${xOf(a, f.t).toFixed(4)}"`,
-    head: `<p class="instrument-head"><code>${esc(ex.file)}</code><span>${ex.queryAt ? 'read' : `read as ${inline(hl, ex.shown)}`} by the reference reader at <code>${esc(rev.slice(0, 7))}</code></span></p>`,
+    head: `<p class="instrument-head"><code>${esc(ex.file)}</code><span>Readings from the ISN reader</span></p>`,
     code: code(hl, ex.source, { won: f.lines, label: `${ex.file}, the source`, file: ex.file }),
     timeline: timeline(hl, a, ex, start, { id, scrub }),
     controls,

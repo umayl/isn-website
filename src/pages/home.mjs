@@ -1,4 +1,4 @@
-import { inline, instrumentParts, nt, readingsTable, terminal } from '../lib/render.mjs';
+import { esc, inline, instrumentParts, nt, readingsTable, terminal } from '../lib/render.mjs';
 
 // The home page: the problem in plain words, then the ball on its
 // axis, which is the hero's object. Status lives on /roadmap/; this page
@@ -50,6 +50,7 @@ ${p.numeral}
 </ol>
 <details>
 <summary>The readings shown, as a table</summary>
+<p>These are results from the ISN reference reader at revision <code>${esc(c.rev.slice(0, 7))}</code>.</p>
 ${readingsTable(v.ball)}
 </details>
 <p>Section I of the specification, <a href="${c.readme('i-a-first-stream')}">A first stream<span class="ext" aria-hidden="true">↗</span></a>, reads the same ball.</p>
@@ -63,7 +64,7 @@ ${p.data}
 <div>
 <p class="kicker">Install</p>
 <h2 id="install">Install the reader</h2>
-<p>The reference reader, ${nt('isn')}, builds from source with Rust and Cargo, pinned to the revision that read every example on this site. There are no prebuilt binaries yet.</p>
+<p>Build the reference reader, ${nt('isn')}, with Rust and Cargo at the revision used for every example on this site, or get <a href="https://github.com/isn-lang/isn/releases">a prebuilt release<span class="ext" aria-hidden="true">↗</span></a>.</p>
 ${terminal([c.install], null, { label: 'Install command' })}
 <p><a href="${base}install/">Then check and read a first file</a></p>
 <p>What is built and what comes next is on <a href="${base}roadmap/#status">the roadmap</a>.</p>
