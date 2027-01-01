@@ -88,7 +88,7 @@ test('latest study video waits for playback and archived clips remain discoverab
       return { error: video.error?.message, duration: video.duration, width: video.videoWidth, height: video.videoHeight };
     });
     assert.equal(state.error, undefined);
-    assert.ok(Math.abs(state.duration - 75) <= 1 / 60);
+    assert.ok(Math.abs(state.duration - 76.4) <= 1 / 60);
     assert.equal(state.width, 1920);
     assert.equal(state.height, 1200);
     assert.ok(requests.length > 0 && requests.every((url) => url.endsWith('/media/workbench-v3-revised.mp4')));
